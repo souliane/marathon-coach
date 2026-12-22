@@ -69,6 +69,7 @@ One Save button, fixed at the bottom of the screen, saves the whole page, and le
 
 The Watch tab shows what is on the watch, the backups (with what changed between them) and export and import; approving,
 importing and restoring all show the same preview (create, replace, delete, what stays) before anything is written.
+A workout may still have to be sent from Garmin Connect to the watch by hand ([how](watch.md)).
 
 ## Scheduled and background runs
 

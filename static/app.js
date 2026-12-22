@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 // The one way the page reports a result: a tap closes it, an error closes by itself after 10 s unless hovered or focused,
 // the same message again is counted instead of stacked, and at most two show at once.
 const TOAST_MS = {danger: 10000, warn: 8000, ok: 5000};
+const READ_MS = 70;  // for each character: a longer message stays until it can be read
 const MAX_TOASTS = 2;
 function notify(message, tone = 'ok'){
   const text = String(message);
@@ -13,7 +14,7 @@ function notify(message, tone = 'ok'){
   const node = acUi.toast(count > 1 ? `${text} (×${count})` : text, {tone, timeout: 0});
   Object.assign(node.dataset, {text, count});
   let timer;
-  const start = () => { clearTimeout(timer); timer = setTimeout(() => node.remove(), TOAST_MS[tone] ?? 6000) };
+  const start = () => { clearTimeout(timer); timer = setTimeout(() => node.remove(), Math.max(TOAST_MS[tone] ?? 6000, text.length * READ_MS)) };
   const stop = () => clearTimeout(timer);
   node.addEventListener('click', event => { if(!event.target.closest('[data-ui-undo]')) node.remove() });
   for(const [event, fn] of [['mouseenter', stop], ['focusin', stop], ['mouseleave', start], ['focusout', start]]) node.addEventListener(event, fn);
@@ -536,7 +537,7 @@ function errorNotice(e){
 
 // ---------- Plan ----------
 const STATUS = {pending: 'Waiting for your OK', approved: 'Approved', rejected: 'Declined', superseded: 'Replaced'};
-const SENT = '✓ Sent to your watch. Open the Garmin Connect app and sync to see them on the watch.';
+const SENT = '✓ Sent to intervals.icu, which passes it on to Garmin Connect. Sync your watch there. If a workout is missing on the watch, open Training & Planning → Workouts in the Garmin Connect app, choose it and tap Send to Device.';
 const recent = iso => Date.now() - Date.parse(iso) < 864e5;
 // The days the server says the plan covers (the ones approving replaces), plus any workout outside them.
 function planDays(p){
@@ -678,7 +679,7 @@ on('btn-weekly', async()=>{
     body: 'The new plan takes its place. Answers you typed into the waiting plan are not kept.'})) return;
   await coachRun('/coach/weekly')();
 });
-const SENDS = 'This sends the workouts to intervals.icu, which puts them on your watch, and to Google Calendar if it is connected.';
+const SENDS = 'This sends the workouts to intervals.icu, which passes them on to Garmin Connect for your watch, and to Google Calendar if it is connected.';
 const ANSWERS_KEPT = "Your answers are kept for the coach's next plan.";
 const count = (n, noun, many = `${noun}s`) => `${n} ${n === 1 ? noun : many}`;
 const plural = n => count(n, 'workout');
@@ -694,7 +695,7 @@ async function approve(p, declined, answers = []){
         extra: previewed => [...approveDeletes(declined.length)(previewed), ...(answers.length ? [ANSWERS_KEPT] : []), SENDS], removeOwn: id => { remove.add(id); return ask() }})
     : await send(preview.connected && preview.hash);
   if(!r) return;
-  notify([r.watch && r.watch_written && `Sent ${plural(r.watch_written)} to the watch (arrives on next Garmin sync).`,
+  notify([r.watch && r.watch_written && `Sent ${plural(r.watch_written)} to intervals.icu for Garmin Connect. Not on the watch after a sync? Send it from the Garmin Connect app.`,
     r.calendar && r.pushed && `Sent ${plural(r.pushed)} to Google Calendar.`,
     r.retired && `Removed ${r.retired} replaced workout${r.retired > 1 ? 's' : ''}.`,
     r.removed_own.length && `Removed ${r.removed_own.map(name => `${name} (yours)`).join(', ')} from the watch.`,
@@ -801,7 +802,7 @@ async function review({title, confirm, preview, ask, apply, extra, removeOwn}){
 function applied(r){
   const counts = [r.created && `${r.created} created`, r.replaced && `${r.replaced} replaced`, r.deleted && `${r.deleted} deleted`].filter(Boolean);
   const problems = deleteProblems({not_removed: (r.not_removed || []).map(a => a.name), unchecked: r.unchecked}).filter(Boolean);
-  notify([counts.length ? `Watch updated: ${counts.join(', ')}.` : 'Nothing changed on the watch.', ...problems].join(' '), problems.length ? 'warn' : 'ok');
+  notify([counts.length ? `Watch calendar updated: ${counts.join(', ')}.` : 'Nothing changed on the watch.', ...problems].join(' '), problems.length ? 'warn' : 'ok');
   return Promise.all([load(renderWatch), load(renderPlan)]);
 }
 function backupCard(b){
