@@ -90,6 +90,7 @@ Each step has EITHER "minutes" OR "km", and "zone" is a Garmin heart-rate zone 1
 "start" is the local start time: pick a free slot from the CALENDAR section, avoiding meetings and travel.
 Easy runs are a single zone-2 step. "sport" is one of: Run, Ride, Swim, WeightTraining, Yoga, Workout (use Workout for cross-trainer;
 for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").
+"notes" is plain sentences, never a list. "label" is one or two words without numbers.
 Rest days are simply omitted. Keep to the athlete's available days.\
 """,
                         }
@@ -359,6 +360,48 @@ def test_a_step_is_written_in_whole_minutes_and_seconds(minutes, written):
     assert render_workout({"blocks": [{"steps": [{"minutes": minutes, "zone": 2}]}]}) == f"- {written} Z2 HR\n"
 
 
+def test_notes_and_labels_never_become_steps(intervals, outside):
+    """intervals.icu makes a step of each "- " line and a repeat of "5x", wherever they stand."""
+    notes = "Warm up well, then 6x2 min uphill.\n- 10m core\n  - 3x plank\n* breathe\nLast set 5x\nKeep 10-15 beats in reserve, well-rested or not."
+    labels = ["Hard 5m", "Uphill 400 m", "Zone 2 easy", "3x strides", "Fast\n- 20m extra", "33^now", "", None, "Cool-down"]
+    blocks = [{"repeat": 1, "steps": [{"label": label, "km": 1, "zone": 4} for label in labels]}]
+    intervals.push_events([to_event(RUN | {"notes": notes, "blocks": blocks}, 1)])
+    assert outside.sent == snapshot(
+        [
+            (
+                "POST intervals.icu/api/v1/athlete/i42/events/bulk?upsert=true",
+                [
+                    {
+                        "category": "WORKOUT",
+                        "start_date_local": "2027-01-05T00:00:00",
+                        "type": "Run",
+                        "name": "Hills",
+                        "description": """\
+Warm up well, then 6 × 2 min uphill.
+• 10m core
+  • 3 times plank
+• breathe
+Last set 5 times
+Keep 10-15 beats in reserve, well-rested or not.
+
+- Hard 1km Z4 HR
+- Uphill 1km Z4 HR
+- Zone easy 1km Z4 HR
+- strides 1km Z4 HR
+- Fast extra 1km Z4 HR
+- 1km Z4 HR
+- 1km Z4 HR
+- 1km Z4 HR
+- Cool-down 1km Z4 HR
+""",
+                        "external_id": "coach-2027-01-05-Run",
+                    }
+                ],
+            )
+        ]
+    )
+
+
 # --- Google Calendar -------------------------------------------------------------
 @pytest.fixture
 def calendar(client):
@@ -605,27 +648,44 @@ def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outs
 
 
 @pytest.mark.parametrize(
-    ("answer", "shown", "logged"),
+    ("answer", "tries", "shown", "logged"),
     [
         (
             reply(400, {"error": "invalid_grant", "error_description": "Invalid JWT Signature."}),
+            1,
             snapshot((502, {"detail": "Google Calendar refused the service account. Check it in Settings → Google Calendar."})),
             "Invalid JWT Signature.",
         ),
         (
             reply(401, {"error": "invalid_client"}),
+            1,
             snapshot((502, {"detail": "Google Calendar refused the service account. Check it in Settings → Google Calendar."})),
             "invalid_client",
         ),
-        (UNREACHABLE, snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})), "Connection refused"),
+        (UNREACHABLE, 1, snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})), "Connection refused"),
+        (
+            reply(503, {"error": "backend_error"}),
+            3,
+            snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})),
+            "backend_error",
+        ),
+        (
+            httpx.Response(200, text="<html>Sign in to this network</html>"),
+            1,
+            snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})),
+            "no readable answer",
+        ),
     ],
-    ids=["deleted-key", "unknown-account", "unreachable"],
+    ids=["deleted-key", "unknown-account", "unreachable", "down", "another-page"],
 )
-def test_a_refused_google_sign_in_is_said_plainly_and_logged_raw(client, outside, google_key, caplog, answer, shown, logged):
+def test_a_failed_google_sign_in_is_said_plainly_and_logged_raw(client, monkeypatch, outside, google_key, caplog, answer, tries, shown, logged):
+    monkeypatch.setattr("google.auth._exponential_backoff.time.sleep", lambda seconds: None)
     outside.services["oauth2.googleapis.com"].instead["POST token"] = answer
     r = client.post("/api/sync")
     assert (r.status_code, r.json()) == shown and logged in caplog.text
-    assert outside.sent[-1] == snapshot(
+    signed_in, *again = [r for r in outside.sent if "oauth2" in r[0]]
+    assert again == [signed_in] * (tries - 1)
+    assert signed_in == snapshot(
         (
             "POST oauth2.googleapis.com/token",
             {

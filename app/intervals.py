@@ -3,6 +3,8 @@
 API: https://intervals.icu/api/v1 with HTTP Basic auth (user "API_KEY", password = your key).
 Endpoint shapes follow the public intervals.icu API docs; verify against your account on first use.
 """
+import re
+
 import httpx
 
 BASE = "https://intervals.icu/api/v1"
@@ -62,11 +64,24 @@ def _duration(minutes):
     return (f"{whole}m" if whole else "") + (f"{seconds}s" if seconds else "")
 
 
+def _plain_notes(text):
+    """intervals.icu reads a line that starts with "-" as a step and "5x" as a repeat: written so that they stay text."""
+    text = re.sub(r"(?m)^(\s*)[-*+]+(?=\s|\d)", r"\1•", text.strip())
+    text = re.sub(r"(\d)\s*[xX]\s*(?=\d)", r"\1 × ", text)
+    return re.sub(r"\b(\d+)\s?[xX]\b", r"\1 times", text)
+
+
+def _cue(label):
+    """The words before a step's length. A number there would be read as the length, so only the words without one stay."""
+    words = re.sub(r"\d[\d.,:]*\s*(?:h|min|minutes?|m|sec|seconds?|s|km|k|mtr|meters?|metres?|mi|miles?|x|%|bpm)?(?![a-z])", " ", label or "", flags=re.I)
+    return " ".join(w for w in words.split() if re.search(r"[^\W\d_]", w) and not re.search(r"[\d^<>]", w))
+
+
 def render_workout(workout):
     """Render our structured workout into intervals.icu workout text (heart-rate zones)."""
     lines = []
     if workout.get("notes"):
-        lines.append(workout["notes"].strip())
+        lines.append(_plain_notes(workout["notes"]))
         lines.append("")
     for block in workout.get("blocks", []):
         reps = int(block.get("repeat") or 1)
@@ -77,7 +92,7 @@ def render_workout(workout):
                 dur = _duration(st["minutes"])
             else:
                 dur = f"{st['km']:g}km"
-            label = (st.get("label") or "").strip()
+            label = _cue(st.get("label"))
             zone = ZONE_LABEL[int(st["zone"])]
             lines.append(f"- {label + ' ' if label else ''}{dur} {zone} HR")
         lines.append("")

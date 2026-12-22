@@ -52,7 +52,8 @@ WORKOUT_SCHEMA_HELP = """A workout object looks like:
 Each step has EITHER "minutes" OR "km", and "zone" is a Garmin heart-rate zone 1-5 (map the athlete's own zones onto these as the profile says).
 "start" is the local start time: pick a free slot from the CALENDAR section, avoiding meetings and travel.
 Easy runs are a single zone-2 step. "sport" is one of: Run, Ride, Swim, WeightTraining, Yoga, Workout (use Workout for cross-trainer;
-for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes")."""
+for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").
+"notes" is plain sentences, never a list. "label" is one or two words without numbers."""
 SPORTS = {"Run", "Ride", "Swim", "WeightTraining", "Yoga", "Workout"}
 ANSWERS_HEADER = "ATHLETE ANSWERS TO YOUR QUESTIONS"
 DECLINED_HEADER = "WORKOUTS THE ATHLETE DECLINED"
@@ -340,8 +341,8 @@ def validate_workouts(workouts, avg_weekly_km):
                         raise ValueError("step needs exactly one of minutes/km")
                     if int(st["zone"]) not in (1, 2, 3, 4, 5):
                         raise ValueError("zone must be 1-5")
-                    if (st.get("minutes") or 0) > 240 or (st.get("km") or 0) > 50:
-                        raise ValueError("step too long")
+                    if not (0 < (st.get("minutes") or 1) <= 240 and 0 < (st.get("km") or 1) <= 50):  # NaN fails too
+                        raise ValueError("a step lasts up to 240 minutes or 50 km")
             w["est_km"] = float(w.get("est_km") or 0)
             warnings += _drop_unusable_timing(w)
             clean.append(w)
