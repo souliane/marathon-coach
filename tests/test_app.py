@@ -76,10 +76,10 @@ def test_bad_workouts_dropped(client):
 @pytest.mark.parametrize(
     ("odd", "reason"),
     [({"notes": ["warm up", "run"]}, "name and notes must be text"), ({"name": 5}, "name and notes must be text"),
-     ({"blocks": [{"repeat": "3-4", "steps": [{"km": 1, "zone": 2}]}]}, "invalid literal for int() with base 10: '3-4'"),
+     ({"blocks": [{"repeat": "3-4", "steps": [{"km": 1, "zone": 2}]}]}, "it is not in the form the app needs"),
      ({"blocks": [{"repeat": 500, "steps": [{"km": 1, "zone": 2}]}]}, "a block repeats 1 to 99 times"),
      ({"blocks": [{"steps": [{"label": 5, "km": 1, "zone": 2}]}]}, "a label must be text"),
-     ({"blocks": ["10 km easy"]}, "'str' object has no attribute 'get'")])
+     ({"blocks": ["10 km easy"]}, "it is not in the form the app needs")])
 def test_a_workout_that_cannot_be_written_is_dropped(client, odd, reason):
     good = {"date": day(1), "name": "Easy", "blocks": [{"steps": [{"km": 5, "zone": 2}]}]}
     clean, warnings = coach.validate_workouts([good | odd, "a run", json.loads(json.dumps(good))], 30)

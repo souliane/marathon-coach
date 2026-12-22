@@ -372,6 +372,7 @@ def test_a_step_is_written_in_whole_minutes_and_seconds(minutes, written):
         ("+5 Schläge\n*10 min easy*\n---\nEnde", "+5 Schläge\n*10 min easy*\n---\nEnde"),
         ("3x pro Seite, 3x par semaine", "3 × pro Seite, 3 × par semaine"),
         ("Zone 2 X-Trainer, 10xig", "Zone 2 X-Trainer, 10xig"),
+        ("3x-10 reps, 2x-wöchentlich", "3 ×-10 reps, 2 ×-wöchentlich"),
         ("Hügel 5x\n10 min auslaufen", "Hügel 5 ×\n10 min auslaufen"),
         ("Allure 4:30-4:45, 10-15 % de moins", "Allure 4:30-4:45, 10-15 % de moins"),
     ],
@@ -393,6 +394,14 @@ def test_notes_stay_text_in_every_language(notes, written):
         ("5k pace", "pace"),
         ("Tempo 4:30/km", "Tempo"),
         ("2x10m Z4", ""),
+        ("5-km-Tempo", "Tempo"),
+        ("10km-Tempo", "Tempo"),
+        ("400-m-Intervalle", "Intervalle"),
+        ("20-min-Block", "Block"),
+        ("Easy (5 min jog)", "Easy jog"),
+        ("Cool-down", "Cool-down"),
+        ("À l'aise", "À l'aise"),
+        ("vVO2max", "vVO₂max"),
     ],
 )
 def test_a_label_keeps_its_words_and_loses_its_numbers(label, written):

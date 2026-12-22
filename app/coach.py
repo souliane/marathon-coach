@@ -319,6 +319,10 @@ def zone_ranges(text: str) -> dict[int, str]:
 
 
 # --- validation -----------------------------------------------------------
+class Unusable(ValueError):
+    """A proposed workout the app cannot use, with a reason the athlete can read."""
+
+
 def validate_workouts(workouts, avg_weekly_km):
     """Return (clean_workouts, warnings). Drops malformed workouts, flags risky ones."""
     warnings, clean = [], []
@@ -327,33 +331,34 @@ def validate_workouts(workouts, avg_weekly_km):
         try:
             d = datetime.strptime(w["date"], "%Y-%m-%d").date()
             if not (today <= d <= today + timedelta(days=MAX_PLAN_DAYS)):
-                raise ValueError(f"date {w['date']} outside the next {MAX_PLAN_DAYS} days")
+                raise Unusable(f"date {w['date']} outside the next {MAX_PLAN_DAYS} days")
             w["sport"] = w.get("sport") or "Run"
             if w["sport"] not in SPORTS:
-                raise ValueError(f"unknown sport {w['sport']}")
+                raise Unusable(f"unknown sport {w['sport']}")
             if not w.get("name") or not w.get("blocks"):
-                raise ValueError("missing name or blocks")
+                raise Unusable("missing name or blocks")
             if not isinstance(w["name"], str) or not isinstance(w.get("notes") or "", str):
-                raise ValueError("name and notes must be text")
+                raise Unusable("name and notes must be text")
             for b in w["blocks"]:
                 if not b.get("steps"):
-                    raise ValueError("empty block")
+                    raise Unusable("empty block")
                 if not 1 <= int(b.get("repeat") or 1) <= 99:
-                    raise ValueError("a block repeats 1 to 99 times")
+                    raise Unusable("a block repeats 1 to 99 times")
                 for st in b["steps"]:
                     if not isinstance(st.get("label") or "", str):
-                        raise ValueError("a label must be text")
+                        raise Unusable("a label must be text")
                     if bool(st.get("minutes")) == bool(st.get("km")):
-                        raise ValueError("step needs exactly one of minutes/km")
+                        raise Unusable("step needs exactly one of minutes/km")
                     if int(st["zone"]) not in (1, 2, 3, 4, 5):
-                        raise ValueError("zone must be 1-5")
+                        raise Unusable("zone must be 1-5")
                     if not (0 < (st.get("minutes") or 1) <= 240 and 0 < (st.get("km") or 1) <= 50):  # NaN fails too
-                        raise ValueError("a step lasts up to 240 minutes or 50 km")
+                        raise Unusable("a step lasts up to 240 minutes or 50 km")
             w["est_km"] = float(w.get("est_km") or 0)
             warnings += _drop_unusable_timing(w)
             clean.append(w)
         except (AttributeError, KeyError, ValueError, TypeError, OverflowError) as e:
-            warnings.append(f"Dropped a workout the coach proposed ({w.get('name', '?') if isinstance(w, dict) else '?'}): {e}")
+            reason = e if isinstance(e, Unusable) else "it is not in the form the app needs"
+            warnings.append(f"Dropped a workout the coach proposed ({w.get('name', '?') if isinstance(w, dict) else '?'}): {reason}")
     dates = [w["date"] for w in clean]
     if len(dates) != len(set(dates)):
         warnings.append("Two workouts share a date; check the plan before approving.")
