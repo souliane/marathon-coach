@@ -39,10 +39,15 @@ const templatesLoaded = fetch(TEMPLATES)
   .catch(e => { fail(new Error(`The page could not load its layouts (${TEMPLATES}: ${e.message}). Reload the page to try again.`)); return false });
 const load = render => templatesLoaded.then(loaded => loaded && render()).catch(fail);
 
+// A read without an answer is given up, so that nothing waits for it for good; the server itself gives intervals.icu 30 seconds.
+const READ_LIMIT = 45000;
 async function request(path, opts={}){
+  const read = !opts.method;
+  if(read) opts = {...opts, signal: AbortSignal.timeout(READ_LIMIT)};
   if(opts.body && !(opts.body instanceof FormData)){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(opts.body)}
-  const r = await fetch('/api'+path, opts);
-  const data = await r.json().catch(()=>({}));
+  const noAnswer = e => { throw e.name === 'TimeoutError' ? new Error('No answer from the server. Try again in a moment.') : e };
+  const r = await fetch('/api'+path, opts).catch(noAnswer);
+  const data = await r.json().catch(e => read && r.ok ? noAnswer(e) : {});
   if(!r.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : data.detail?.[0]?.msg || r.statusText), {status: r.status});
   return data;
 }
@@ -284,7 +289,7 @@ async function catchUp(){
   await drawing;
   const tab = shown, answers = await Promise.all(READS[tab].map(async path => [path, await request(path)]));
   await refreshSetup();
-  if(tab !== shown) return 'done';  // the other tab was read after this change
+  if(tab !== shown) return catchUp();
   const news = answers.some(([path, data]) => JSON.stringify(data) !== seen[path]);
   if(!news && drawnFrom === basics) return 'done';
   if(occupied()) return news ? 'news' : 'later';
@@ -307,7 +312,7 @@ async function refresh(){
           notify("There is something new here. It shows once you've sent or undone your changes.", 'warn');
         }
         await sleep(1000);
-      }while(occupied());
+      }while(occupied() && !(state === 'later' && mark !== told));  // the next change may be news
     }
     showing = told;
     againIn = RETRY_FIRST;
@@ -316,7 +321,7 @@ async function refresh(){
     againIn = Math.min(againIn * 2, RETRY_LAST);
   }finally{ refreshing = false }
 }
-const refreshIfBehind = () => { if(told && told !== showing || drawnFrom !== basics || !basics) return refresh() };
+const refreshIfBehind = async () => { await drawing; if(told && told !== showing || drawnFrom !== basics || !basics) return refresh() };
 
 // The server gives a sign of life every 15 seconds; without one the connection is dead, whatever the browser thinks.
 const QUIET = 40000, REFUSED_FIRST = 5000, REFUSED_LAST = 300000;
@@ -862,21 +867,22 @@ on('btn-import', () => refusedUnder($('import-form'), 'file', async()=>{
 const kindLabel = kind => [...$('f-kind').options].find(option => option.value === kind)?.text ?? kind;
 const factsShown = {};  // the facts that are open now, by document, so that they stay open when the tab is drawn again
 function documentCard(d){
+  const key = `${d.id} ${d.created}`;  // the number alone is given again after a delete
   const text = mutedText('');
   const view = first(acUi.fill('ac_button', {label: 'Show facts'}));
   const remove = first(acUi.fill('delete'));
   const actions = first(acUi.fill('ac_card_actions'));
   actions.classList.add('items-center');
   const display = () => {
-    text.hidden = !(d.id in factsShown);
-    text.textContent = factsShown[d.id] ?? '';
+    text.hidden = !(key in factsShown);
+    text.textContent = factsShown[key] ?? '';
     view.textContent = text.hidden ? 'Show facts' : 'Hide facts';
   };
   display();
   actions.append(view, remove);
   const card = objectCard({title: d.name, subtitle: `${kindLabel(d.kind)} · added ${inZone(d.created, DAY)}`, content: [text, actions]});
   view.addEventListener('click', async()=>{
-    try{ if(text.hidden) factsShown[d.id] = (await api('/docs/'+d.id)).text; else delete factsShown[d.id] }catch(e){ fail(e); return }
+    try{ if(text.hidden) factsShown[key] = (await api('/docs/'+d.id)).text; else delete factsShown[key] }catch(e){ fail(e); return }
     display();
   });
   bind(remove, async()=>{
