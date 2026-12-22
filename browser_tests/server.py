@@ -14,7 +14,7 @@ os.environ.update(COACH_DEV="1", COACH_NO_SCHEDULER="1")
 for name in ("COACH_PASSWORD", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
     os.environ.pop(name, None)
 
-from app import db, live, main  # noqa: E402  (they read the environment above)
+from app import coach, db, live, main  # noqa: E402  (they read the environment above)
 
 THINKING = float(os.environ.get("COACH_THINKS", "1.5"))  # seconds the ready answers take, so that a page can be seen waiting
 
@@ -30,8 +30,9 @@ class Watch:
         self.calendar, self.next_id = {}, 100
 
     def activities(self, oldest, newest):
-        return [{"id": "a1", "start_date_local": day(-2) + "T07:00:00", "type": "Run", "distance": 14000,
-                 "moving_time": 5040, "average_heartrate": 140, "name": "Long run"}]
+        return [{"id": f"a{ago}", "start_date_local": day(-ago) + "T07:00:00", "type": "Run", "distance": km * 1000,
+                 "moving_time": km * 360, "average_heartrate": 140, "name": name}
+                for ago, km, name in ((2, 14, "Long run"), (4, 8, "Easy run"), (6, 10, "Tempo run"))]
 
     def wellness(self, oldest, newest):
         return [{"id": day(0), "hrv": 62, "restingHR": 48, "sleepSecs": 27000}]
@@ -75,6 +76,8 @@ def coach_with_ready_answers(settings):
     def reply(system, user):
         time.sleep(THINKING)
         asked = user if isinstance(user, str) else json.dumps(user)
+        if system[0]["text"] == coach.FACT_READER:
+            return f"{coach.FACTS_HEADER}\nEasy runs stay below 140 beats."
         if "Quick readiness check" in asked:
             easier = {"date": day(0), "name": "Easy shake-out", "sport": "Run", "est_km": 5, "notes": "Easy.", **step(30)}
             return answer({"verdict": "soften", "message": "Your legs need a day. Go easier today.", "rationale": "Sleep", "workouts": [easier]})

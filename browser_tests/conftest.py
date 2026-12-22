@@ -1,6 +1,5 @@
 """One real server with invented data for each test file, and a fresh browser page for each test."""
 import os
-import re
 import socket
 import subprocess
 import sys
@@ -13,8 +12,17 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).parent.parent
 PHONE = {"width": 390, "height": 844}
-# A page can be sent to the background: hide(true). `loads` tells a reload.
+# A page can be sent to the background, hide(true), and its stream can go silent without closing, silence().
 HELPERS = """let hidden = false;
+const streams = [], Real = EventSource;
+window.EventSource = class extends Real {
+  constructor(address){
+    super(address);
+    streams.push(this);
+    for(const kind of ['message', 'beat']) this.addEventListener(kind, event => { if(this.silent) event.stopImmediatePropagation() });
+  }
+};
+window.silence = () => { streams.at(-1).silent = true };
 Object.defineProperty(document, 'hidden', {get: () => hidden});
 window.hide = value => { hidden = value; document.dispatchEvent(new Event('visibilitychange')) };"""
 expect.set_options(timeout=15_000)
@@ -80,7 +88,8 @@ def page(browser, server):
     context.add_init_script(HELPERS)
     page, errors = context.new_page(), []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: m.type == "error" and not re.search("ERR_(CONNECTION|INCOMPLETE|EMPTY)", m.text) and errors.append(m.text))
+    # An answer that failed is a line of the browser's own; the tests that make one fail look at the page instead.
+    page.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and "ERR_" not in m.text and errors.append(m.text))
     yield page
     context.close()
     assert errors == []
