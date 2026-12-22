@@ -53,20 +53,14 @@ idna==3.22
     #   httpx
     #   httpx2
     #   requests
-iniconfig==2.3.1
-    # via pytest
 jiter==0.19.0
     # via anthropic
 opentelemetry-api==1.46.1
     # via
     #   anthropic
     #   fastapi
-packaging==26.4
-    # via pytest
 pillow==13.0.0
     # via -r requirements.in
-pluggy==1.7.0
-    # via pytest
 pyasn1==0.6.5
     # via pyasn1-modules
 pyasn1-modules==0.4.2
@@ -79,11 +73,7 @@ pydantic==2.14.4
     #   fastapi
 pydantic-core==2.50.5
     # via pydantic
-pygments==2.21.0
-    # via pytest
 pypdf==7.4.0
-    # via -r requirements.in
-pytest==9.2.0
     # via -r requirements.in
 python-multipart==0.0.34
     # via -r requirements.in

@@ -3,8 +3,26 @@
 The tests need no network and no keys. `./run.sh` creates the virtual environment the first time it runs:
 
 ```
-. .venv/bin/activate && python -m pytest
+. .venv/bin/activate && pip install -r requirements-dev.txt && python -m pytest
 ```
+
+### Tests with the services outside
+
+intervals.icu, Google and Claude are stood in for at the network (`tests/support.py`), so the app's own clients build every request.
+Any other connection fails the test. The clock stands still on a Monday evening.
+
+What the app sends, and what it makes of the answer, is written in the tests as whole
+[inline snapshots](https://15r10nk.github.io/inline-snapshot/). For a new test, write `== snapshot()` and let it be filled in.
+When a request changes on purpose, read the difference, then accept it:
+
+```
+pip install black                               # only lays out the snapshots
+python -m pytest --inline-snapshot=create       # fills in the empty ones
+python -m pytest --inline-snapshot=fix          # accepts the changed ones
+```
+
+`tests/test_services.py` has every request to every service. The packages are pinned in `requirements.txt` for the app and in
+`requirements-dev.txt` for the tests, both written by `uv pip compile` from the `.in` files beside them.
 
 ## Code layout
 
@@ -17,7 +35,7 @@ The tests need no network and no keys. `./run.sh` creates the virtual environmen
 - `app/clock.py`: how times and dates are read and written.
 - `app/db.py`: the SQLite storage in `data/coach.db`: settings, library facts (`documents`), cached activities and wellness, plans (`proposals`), feedback, answers, calendar events, questions to the coach (`chat`) and watch backups.
 - `static/`: the single-page app, its service worker and the vendored ac-ui kit.
-- `tests/test_app.py`: the tests. `.github/workflows/ci.yml` runs them on every pull request and on `main`.
+- `tests/`: the tests, `test_services.py` for what goes to the services and `test_app.py` for the rest. `.github/workflows/ci.yml` runs them on every pull request and on `main`.
 
 ## Page styles
 
