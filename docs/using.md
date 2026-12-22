@@ -50,7 +50,7 @@ Each workout has a Keep toggle: approving sends only the kept ones (preview, wat
 as declined, with an optional reason, and the coach sees them. An unticked day still counts as covered by the plan: an
 earlier coach workout on that day and sport is removed, and the preview lists it under *Removed from your watch*.
 The Plan page shows the plan waiting for your OK (titled by its week, with a line such as "5 sessions · 55 km running · 1 hard ·
-rest Sun, Thu" and one row per day, rest days included), then the newest approved plan with a day still to come (so a plan approved today that starts tomorrow is there), then earlier ones folded.
+rest Sun, Thu" and one row per day with the workout's start time, rest days included), then the newest approved plan with a day still to come (so a plan approved today that starts tomorrow is there), then earlier ones folded.
 Declining a whole plan asks first. In the send-to-watch preview, a day where one of your own workouts stays next to a new
 one is flagged ("Wed 23 Dec will have 2 workouts: …") with *Remove …* and *Keep both*. The app deletes one of your own
 workouts only when you press *Remove* for it there: the preview is shown again with it under *Removed from your watch*,

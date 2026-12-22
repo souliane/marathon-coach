@@ -553,7 +553,7 @@ function weekSummary(workouts, days){
   const hard = workouts.filter(isHard).length;
   return [`${workouts.length} session${workouts.length === 1 ? '' : 's'}`, km && `${km} km running`, hard && `${hard} hard`, rest.length && `rest ${rest.join(', ')}`].filter(Boolean).join(' · ');
 }
-const workoutTitle = w => [day(w.date), w.name, distance(w)].filter(Boolean).join(' · ');
+const workoutTitle = w => [day(w.date), w.start, w.name, distance(w)].filter(Boolean).join(' · ');
 // One compact row per day, rest days included; a Keep toggle remembers the workout's position in the plan, which approving refers to.
 function dayRows(p, pickable){
   const workouts = (p.payload.workouts || []).map((w, index) => ({...w, index}));

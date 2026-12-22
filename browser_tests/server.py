@@ -72,7 +72,7 @@ def answer(said):
 
 def week():
     runs = [(1, "Easy run", "Run", 6.5, 40), (3, "Tempo run", "Run", 9, 55), (5, "Long run", "Run", 20, 120), (6, "Strength", "WeightTraining", 0, 40)]
-    workouts = [{"date": day(n), "name": name, "sport": sport, "est_km": km, "notes": "Keep it relaxed.", **step(minutes)} for n, name, sport, km, minutes in runs]
+    workouts = [{"date": day(n), "name": name, "sport": sport, "est_km": km, "start": "07:30", "notes": "Keep it relaxed.", **step(minutes)} for n, name, sport, km, minutes in runs]
     return answer({"summary": "A steady build week.", "rationale": "Base phase.", "workouts": workouts,
                    "questions": ["How did the hill repeats feel?", "Can you run on Friday morning?"]})
 
