@@ -15,8 +15,9 @@ playwright install chromium-headless-shell      # once
 python -m pytest browser_tests
 ```
 
-To look at that app yourself: `COACH_DB=/tmp/coach-trial.db uvicorn browser_tests.server:app`, then open http://localhost:8000.
-`.factory/setup` does all of this in one go, for a folder of its own (`.factory/teardown` stops it).
+To look at that app yourself: `COACH_DB=data/trial.db uvicorn browser_tests.server:app`, then open http://localhost:8000.
+It refuses a database that holds anything else. `.factory/setup` does all of this in one go, on the port in `FACTORY_PORT`, and
+`.factory/teardown` stops it.
 
 ### Tests with the services outside
 

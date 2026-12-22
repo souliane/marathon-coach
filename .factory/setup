@@ -1,28 +1,37 @@
 #!/usr/bin/env bash
 # Makes this folder ready to work in: Python 3.15, the packages, a browser, and the app running with invented data.
-# Nothing is shared with another copy of this repository, and .factory/teardown takes the running parts away again.
+# Copies of this repository share only uv's Python and the browser. .factory/teardown stops what runs and removes its data.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd -P "$(dirname "$0")/.."
 
 port=${FACTORY_PORT:-8000}
+site=http://127.0.0.1:$port
 run=$PWD/.factory/run
 
 .factory/teardown
+if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null; then
+	echo "Port $port is taken by something else. Set FACTORY_PORT to a free one." >&2
+	exit 1
+fi
 mkdir -p "$run"
-export UV_PYTHON_PREFERENCE=only-managed
-[ -x .venv/bin/python ] || uv venv --quiet --python 3.15
+# Copied, not linked: a package changed here while looking for a mistake stays unchanged everywhere else.
+export UV_PYTHON_PREFERENCE=only-managed UV_LINK_MODE=copy
+.venv/bin/python -c '' 2> /dev/null || uv venv --quiet --clear --seed --python 3.15
 uv pip install --quiet --python .venv/bin/python --only-binary :all: -r requirements-dev.txt
-.venv/bin/playwright install chromium-headless-shell > "$run/browser.log" 2>&1 || { cat "$run/browser.log" >&2; exit 1; }
+.venv/bin/python -m playwright install chromium-headless-shell > "$run/browser.log" 2>&1 || { cat "$run/browser.log" >&2; exit 1; }
 
-site=http://127.0.0.1:$port
-[ -z "${FACTORY_ENV:-}" ] || printf '%s\n' "SITE_URL=$site" >> "$FACTORY_ENV"
 COACH_DB=$run/coach.db setsid .venv/bin/python -m uvicorn browser_tests.server:app --host 127.0.0.1 --port "$port" \
 	--reload --reload-dir app --reload-dir browser_tests --timeout-graceful-shutdown 3 > "$run/site.log" 2>&1 < /dev/null &
-echo $! > "$run/site.pid"
 for _ in $(seq 120); do
-	curl --silent --fail --output /dev/null "$site/api/setup" && echo "The app is at $site" && exit 0
+	if curl --silent --fail --max-time 5 --output /dev/null "$site/api/setup"; then
+		[ -z "${FACTORY_ENV:-}" ] || grep -qxsF "SITE_URL=$site" "$FACTORY_ENV" || echo "SITE_URL=$site" >> "$FACTORY_ENV"
+		echo "The app is at $site"
+		exit 0
+	fi
+	kill -0 $! 2> /dev/null || break
 	sleep 0.5
 done
 echo "The app doesn't answer at $site:" >&2
 tail -n 20 "$run/site.log" >&2
+.factory/teardown
 exit 1

@@ -41,7 +41,7 @@ class Server:
         with (self.folder / "server.log").open("a") as log:
             self.process = subprocess.Popen(
                 [sys.executable, "-m", "uvicorn", "browser_tests.server:app", "--port", str(self.port), "--timeout-graceful-shutdown", "3"],
-                cwd=ROOT, env=os.environ | {"COACH_DB": str(self.folder / "coach.db")}, stdout=log, stderr=log)
+                cwd=ROOT, env=os.environ | {"COACH_DB": str(self.folder / "coach.db"), "COACH_THINKS": "2.5"}, stdout=log, stderr=log)
         for _ in range(150):
             try:
                 return httpx.get(f"{self.url}/api/setup", timeout=5).raise_for_status()

@@ -160,7 +160,7 @@ def streams(server):
 
 def test_a_page_in_the_background_holds_no_stream_and_catches_up(server, opened):
     page = opened("today")
-    assert streams(server) == 1
+    until(lambda: streams(server) == 1)  # the page of the test before may still be closing
     page.evaluate("hide(true)")
     until(lambda: streams(server) == 0)
     tell(server, "while you were away")

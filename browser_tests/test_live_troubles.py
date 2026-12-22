@@ -1,7 +1,6 @@
 """An open page finds back after trouble, and keeps what the athlete chose or typed meanwhile."""
 import re
 
-import pytest
 from playwright.sync_api import expect
 
 from browser_tests.test_live import NEWS, mark, opened, plan, tell  # noqa: F401  (fixtures)

@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Stops the app that .factory/setup started and removes its data. Does nothing when there is nothing.
+# Stops every program that runs in this folder with this folder's Python (the app, servers of the browser tests) and removes
+# the app's data. Does nothing when there is nothing.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd -P "$(dirname "$0")/.."
 
-run=$PWD/.factory/run
-[ -d "$run" ] || exit 0
-if [ -f "$run/site.pid" ]; then
-	# The number may belong to somebody else by now; the folder it works in tells.
-	site=$(cat "$run/site.pid")
-	if [ "$(readlink "/proc/$site/cwd" 2> /dev/null)" = "$PWD" ]; then
-		kill -- "-$site" 2> /dev/null || true
-		for _ in $(seq 50); do kill -0 -- "-$site" 2> /dev/null && sleep 0.1; done
-		kill -KILL -- "-$site" 2> /dev/null || true
-	fi
-fi
-rm -rf "$run"
+running() {
+	local process program
+	for process in /proc/[0-9]*; do
+		[ "$process/cwd" -ef . ] || continue
+		{ IFS= read -r -d '' program < "$process/cmdline"; } 2> /dev/null || continue
+		case $program in .venv/bin/python* | */.venv/bin/python*) echo "${process#/proc/}" ;; esac
+	done
+}
+stop() { running | xargs --no-run-if-empty kill "$1" 2> /dev/null || true; }
+
+stop -TERM
+for _ in $(seq 40); do
+	[ -n "$(running)" ] || break
+	sleep 0.1
+done
+stop -KILL
+rm -rf .factory/run

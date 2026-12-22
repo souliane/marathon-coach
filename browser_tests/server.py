@@ -1,7 +1,9 @@
 """The real app with invented data, for trying things out and for the browser tests: a watch calendar in memory instead of
 intervals.icu, and a coach with ready answers instead of Claude. Nothing leaves the machine.
 
-    COACH_DB=/some/new/file.db uvicorn browser_tests.server:app --port 8000
+    COACH_DB=data/trial.db uvicorn browser_tests.server:app
+
+It starts only on a database of its own: a new file, or one that it filled itself.
 """
 import gc
 import json
@@ -10,12 +12,15 @@ import threading
 import time
 from datetime import date, timedelta
 
+if not os.environ.get("COACH_DB"):
+    raise SystemExit("Set COACH_DB to a new file: this server fills it with invented data.")
 os.environ.update(COACH_DEV="1", COACH_NO_SCHEDULER="1")
 for name in ("COACH_PASSWORD", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
     os.environ.pop(name, None)
 
 from app import coach, db, live, main  # noqa: E402  (they read the environment above)
 
+MADE_UP = "made-up"
 THINKING = float(os.environ.get("COACH_THINKS", "1.5"))  # seconds the ready answers take, so that a page can be seen waiting
 
 
@@ -106,6 +111,9 @@ def the_schedule_makes_a_plan():
 # Before the app's own last route, which answers every other address with a page file.
 app.router.routes[:0] = [app.router.routes.pop(), app.router.routes.pop()]
 
-if not db.get_settings()["intervals_api_key"]:
-    db.save_settings({"intervals_api_key": "made-up", "anthropic_api_key": "made-up", "half_goal": "1:45", "weekly_km": "40"})
+if db.get_settings()["intervals_api_key"] != MADE_UP:
+    tables = [row["name"] for row in db.rows("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    if any(db.rows(f"SELECT 1 FROM {table} LIMIT 1") for table in tables):
+        raise SystemExit(f"{db.DB_PATH} holds data that is not from this server. Set COACH_DB to a new file.")
+    db.save_settings({"intervals_api_key": MADE_UP, "anthropic_api_key": "made-up", "half_goal": "1:45", "weekly_km": "40"})
     main.do_sync(db.get_settings())
