@@ -260,7 +260,7 @@ def _json_or_none(line):
 
 
 def _api_llm(key, model):
-    import anthropic  # imported here so the subscription path and tests need no SDK client
+    import anthropic  # imported here because the subscription path needs no SDK client
     client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
 
     def llm(system_blocks, user_text):

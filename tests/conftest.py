@@ -19,14 +19,14 @@ from support import NOW, ClaudeApi, GoogleCalendar, GoogleSignIn, IntervalsIcu, 
 
 @pytest.fixture(autouse=True)
 def the_time():
-    """It stands still at NOW; `the_time.shift(seconds)` lets some pass."""
-    with time_machine.travel(NOW, tick=False) as traveller:
+    """It stands still at NOW; `the_time.shift(seconds)` lets some pass. The machine keeps its own time zone."""
+    with time_machine.travel(NOW.timestamp(), tick=False) as traveller:
         yield traveller
 
 
 @pytest.fixture(autouse=True)
 def outside(monkeypatch):
-    """The network. The app's HTTP libraries end at the stand-ins, and no other connection opens."""
+    """The network. The app's HTTP libraries end at the stand-ins, and this process opens no other connection."""
     world = Outside()
 
     def ending_at_the_stand_ins(library):  # Google Calendar and intervals.icu use httpx, the Anthropic SDK httpx2
@@ -36,19 +36,26 @@ def outside(monkeypatch):
             except httpx.ConnectError as e:
                 raise library.ConnectError(str(e), request=request) from None
             return library.Response(given.status_code, headers=given.headers, content=given.content, request=request)
+
         return handle_request
 
     def send(adapter, request, **kw):  # the sign-in at Google uses requests
         content = request.body.encode() if isinstance(request.body, str) else request.body
-        given, answer = world.answer(request.method, request.url, request.headers, content), requests.Response()
+        try:
+            given = world.answer(request.method, request.url, request.headers, content)
+        except httpx.ConnectError as e:
+            raise requests.ConnectionError(str(e), request=request) from None
+        answer = requests.Response()
         answer.status_code, answer._content, answer.request, answer.url = given.status_code, given.content, request, request.url
         return answer
 
     for library in (httpx, httpx2):
         monkeypatch.setattr(library.HTTPTransport, "handle_request", ending_at_the_stand_ins(library))
     monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
-    monkeypatch.setattr(socket.socket, "connect", lambda self, address: world.refuse(f"a connection to {address}"))
-    monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **kw: world.refuse(f"a look-up of {host}"))
+    for name in ("connect", "connect_ex", "sendto"):
+        monkeypatch.setattr(socket.socket, name, lambda self, *a: world.refuse(f"a connection to {a[-1]}"))
+    for name in ("getaddrinfo", "gethostbyname", "gethostbyname_ex"):
+        monkeypatch.setattr(socket, name, lambda host, *a, **kw: world.refuse(f"a look-up of {host}"))
     for name in ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
     yield world

@@ -3,6 +3,7 @@
 The stand-ins answer at the network, so the app's own clients build every request. `outside.sent` keeps each one whole,
 for the snapshots; a request to a service without a stand-in fails the test.
 """
+
 import base64
 import io
 import json
@@ -32,7 +33,9 @@ def day(offset):
 
 # --- the network -------------------------------------------------------------
 # Set by the HTTP libraries, and different with each of their versions.
-LIBRARY_HEADERS = re.compile(r"accept|accept-encoding|connection|content-length|host|user-agent|x-stainless-.*|idempotency-key|x-api-client|x-goog-api-client")
+LIBRARY_HEADERS = re.compile(
+    r"accept|accept-encoding|connection|content-length|host|user-agent|x-stainless-.*|idempotency-key|x-api-client|x-goog-api-client"
+)
 
 
 class Outside:
@@ -54,11 +57,15 @@ class Outside:
         self.headers.append({k.lower(): v for k, v in headers.items() if not LIBRARY_HEADERS.fullmatch(k.lower())})
         if parts.netloc not in self.services:
             self.refuse(line)
-        return self.services[parts.netloc](method, parts.path, dict(parse_qsl(parts.query)), body)
+        try:
+            return self.services[parts.netloc](method, parts.path, dict(parse_qsl(parts.query)), body)
+        except (AssertionError, LookupError, TypeError) as e:  # the stand-in does not know what to answer: a mistake in the test
+            self.refuse(f"{line} ({type(e).__name__}: {e})")
 
-    def writes(self):
-        """What was asked to change something, in order."""
-        return [r for r in self.sent if not (r if isinstance(r, str) else r[0]).startswith("GET ")]
+    def writes(self, host=""):
+        """What was asked to change something, in order; at one service when `host` names it."""
+        lines = [(r if isinstance(r, str) else r[0], r) for r in self.sent]
+        return [r for line, r in lines if not line.startswith("GET ") and f" {host}" in line]
 
     def clear(self):
         self.sent.clear()
@@ -84,6 +91,7 @@ def readable(value):
         return value
     if value.get("type") == "base64":
         from PIL import Image
+
         picture = Image.open(io.BytesIO(base64.b64decode(value["data"])))
         return value | {"data": f"<{picture.format} {picture.width}x{picture.height}>"}
     return {k: readable(v) for k, v in value.items()}
@@ -129,14 +137,32 @@ class IntervalsIcu(Service):
 
     def add(self, day_, name, sport="Run", external_id=None, category="WORKOUT", description=""):
         self.next_id += 1
-        self.calendar[self.next_id] = {"id": self.next_id, "category": category, "start_date_local": f"{day_}T00:00:00",
-                                       "type": sport, "name": name, "description": description, "external_id": external_id}
+        self.calendar[self.next_id] = {
+            "id": self.next_id,
+            "category": category,
+            "start_date_local": f"{day_}T00:00:00",
+            "type": sport,
+            "name": name,
+            "description": description,
+            "external_id": external_id,
+        }
         return self.next_id
 
     def respond(self, name, path, query, body):
         if name == "GET activities":
-            return reply(body=[{"id": "a1", "start_date_local": day(-2) + "T07:00:00", "type": "Run", "distance": 40000,
-                                "moving_time": 14400, "average_heartrate": 140, "name": "Long run"}])
+            return reply(
+                body=[
+                    {
+                        "id": "a1",
+                        "start_date_local": day(-2) + "T07:00:00",
+                        "type": "Run",
+                        "distance": 40000,
+                        "moving_time": 14400,
+                        "average_heartrate": 140,
+                        "name": "Long run",
+                    }
+                ]
+            )
         if name == "GET wellness":
             return reply(body=[{"id": day(0), "hrv": 62, "restingHR": 48, "sleepSecs": 27000}])
         if name == "GET events":
@@ -158,26 +184,41 @@ class IntervalsIcu(Service):
             if event.get("external_id") and e["external_id"] == event["external_id"]:
                 e.update(event)
                 return e
-        key = self.add(event["start_date_local"][:10], event["name"], event["type"], event.get("external_id"), event["category"],
-                       event.get("description", ""))
+        key = self.add(
+            event["start_date_local"][:10], event["name"], event["type"], event.get("external_id"), event["category"], event.get("description", "")
+        )
         return self.calendar[key]
 
 
 # --- Google Calendar ---------------------------------------------------------
 class GoogleCalendar(Service):
-    """A calendar with a flight tomorrow morning and one workout the coach put there earlier."""
+    """A calendar with a flight tomorrow morning and one workout the coach put there earlier. It never gives an id twice, not even
+    one of a deleted event: such an event is changed with PUT."""
 
     host = "www.googleapis.com"
 
     def __init__(self):
         super().__init__()
-        self.pages = [[
-            {"id": "e1", "status": "confirmed", "summary": "Flight to Berlin",
-             "start": {"dateTime": day(1) + "T06:30:00+01:00"}, "end": {"dateTime": day(1) + "T09:00:00+01:00"}},
-            {"id": "c1", "status": "confirmed", "summary": "old workout",
-             "start": {"dateTime": day(1) + "T18:00:00+01:00"}, "end": {"dateTime": day(1) + "T19:00:00+01:00"},
-             "extendedProperties": {"private": {"coach": "1"}}},
-        ]]
+        self.there, self.deleted = set(), set()
+        self.pages = [
+            [
+                {
+                    "id": "e1",
+                    "status": "confirmed",
+                    "summary": "Flight to Berlin",
+                    "start": {"dateTime": day(1) + "T06:30:00+01:00"},
+                    "end": {"dateTime": day(1) + "T09:00:00+01:00"},
+                },
+                {
+                    "id": "c1",
+                    "status": "confirmed",
+                    "summary": "old workout",
+                    "start": {"dateTime": day(1) + "T18:00:00+01:00"},
+                    "end": {"dateTime": day(1) + "T19:00:00+01:00"},
+                    "extendedProperties": {"private": {"coach": "1"}},
+                },
+            ]
+        ]
 
     def name_of(self, path):
         return "events" if path.endswith("/events") else "event"
@@ -187,7 +228,18 @@ class GoogleCalendar(Service):
             page = int(query.get("pageToken", 0))
             more = {"nextPageToken": str(page + 1)} if page + 1 < len(self.pages) else {}
             return reply(body={"items": self.pages[page]} | more)
-        return reply(204) if name == "DELETE event" else reply(body={"id": body["id"]})
+        event = body["id"] if body else path.rsplit("/", 1)[1]
+        if name == "DELETE event":
+            if event not in self.there:
+                return reply(410 if event in self.deleted else 404)
+            self.there.remove(event)
+            self.deleted.add(event)
+            return reply(204)
+        if name == "POST events" and event in self.there | self.deleted:
+            return reply(409, {"error": {"code": 409, "message": "The requested identifier already exists."}})
+        self.there.add(event)
+        self.deleted.discard(event)
+        return reply(body={"id": event})
 
 
 class GoogleSignIn(Service):
@@ -214,21 +266,40 @@ class ClaudeApi(Service):
         return path.removeprefix("/v1/")
 
     def respond(self, name, path, query, body):
-        return reply(body={"id": "msg_1", "type": "message", "role": "assistant", "model": body["model"], "stop_reason": self.stop_reason,
-                           "stop_sequence": None, "content": [{"type": "text", "text": self.replies.popleft()}],
-                           "usage": {"input_tokens": 1, "output_tokens": 1}})
+        return reply(
+            body={
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": body["model"],
+                "stop_reason": self.stop_reason,
+                "stop_sequence": None,
+                "content": [{"type": "text", "text": self.replies.popleft()}],
+                "usage": {"input_tokens": 1, "output_tokens": 1},
+            }
+        )
 
 
 # --- what the coach answers, and the steps the tests share -------------------
 def plan_reply(days=(1, 3, 5), km=10):
-    ws = [{"date": day(d), "name": f"Run {d}", "est_km": km, "notes": "easy",
-           "blocks": [{"repeat": 1, "steps": [{"label": "Easy", "minutes": 50, "zone": 2}]}]} for d in days]
+    ws = [
+        {
+            "date": day(d),
+            "name": f"Run {d}",
+            "est_km": km,
+            "notes": "easy",
+            "blocks": [{"repeat": 1, "steps": [{"label": "Easy", "minutes": 50, "zone": 2}]}],
+        }
+        for d in days
+    ]
     return "```json\n" + json.dumps({"summary": "Good week", "rationale": "per Book A", "workouts": ws}) + "\n```"
 
 
 def coach_reply(workouts=(), **extra):
-    ws = [{"date": day(d), "name": f"{sport} {d}", "sport": sport, "notes": "easy", "blocks": EASY, **(fields[0] if fields else {})}
-          for d, sport, *fields in workouts]
+    ws = [
+        {"date": day(d), "name": f"{sport} {d}", "sport": sport, "notes": "easy", "blocks": EASY, **(fields[0] if fields else {})}
+        for d, sport, *fields in workouts
+    ]
     return "```json\n" + json.dumps({"summary": "s", "rationale": "r", "workouts": ws, **extra}) + "\n```"
 
 
@@ -270,13 +341,14 @@ def approve(client, pid):
     return client.post(f"/api/proposals/{pid}/approve")
 
 
-def claude_answers(client, *replies):
+def claude_answers(client, *replies, key_in_settings=True):
     """From here on the coach is Claude behind an API key, giving these replies."""
-    client.put("/api/settings", json={"anthropic_api_key": API_KEY})
+    if key_in_settings:
+        client.put("/api/settings", json={"anthropic_api_key": API_KEY})
     main.llm_factory = coach.make_llm
     client.claude.replies.extend(replies)
 
 
 def asked(outside):
-    """The messages to Claude, without the system prompt that every one carries."""
+    """The messages to Claude. The rest of the request is the same every time, and stated whole in test_services.py."""
     return [r[1]["messages"] for r in outside.sent if r[0] == "POST api.anthropic.com/v1/messages"]

@@ -9,7 +9,7 @@ The tests need no network and no keys. `./run.sh` creates the virtual environmen
 ### Tests with the services outside
 
 intervals.icu, Google and Claude are stood in for at the network (`tests/support.py`), so the app's own clients build every request.
-Any other connection fails the test. The clock stands still on a Monday evening.
+Any other connection from the test process fails the test. The clock stands still on a Monday evening.
 
 What the app sends, and what it makes of the answer, is written in the tests as whole
 [inline snapshots](https://15r10nk.github.io/inline-snapshot/). For a new test, write `== snapshot()` and let it be filled in.
