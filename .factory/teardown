@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stops every program that runs in this folder with this folder's Python (the app, servers of the browser tests) and removes
+# the app's data. Does nothing when there is nothing.
+set -euo pipefail
+cd -P "$(dirname "$0")/.."
+
+running() {
+	local process program venv
+	for process in /proc/[0-9]*; do
+		[ "$process/cwd" -ef . ] || continue
+		{ IFS= read -r -d '' program < "$process/cmdline"; } 2> /dev/null || continue
+		venv=${program%/bin/python*}
+		if [[ $venv != "$program" && ($venv == .venv || $venv == "$PWD/.venv" || $venv -ef .venv) ]]; then echo "${process#/proc/}"; fi
+	done
+}
+stop() { running | xargs --no-run-if-empty kill "$1" 2> /dev/null || true; }
+
+stop -TERM
+for _ in $(seq 40); do
+	[ -n "$(running)" ] || break
+	sleep 0.1
+done
+stop -KILL
+rm -rf .factory/run

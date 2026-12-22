@@ -1,3 +1,7 @@
+# `pytest` runs these; the browser tests are run by name: `pytest browser_tests` (docs/development.md).
+[tool.pytest]
+testpaths = ["tests"]
+
 # Only for the tests: inline-snapshot lays out the snapshots it writes with black, in the width of this code.
 [tool.black]
 line-length = 150

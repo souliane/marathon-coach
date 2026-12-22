@@ -4,3 +4,4 @@ data/
 dist/
 __pycache__/
 .pytest_cache/
+.factory/run/
