@@ -6,6 +6,18 @@ The tests need no network and no keys. `./run.sh` creates the virtual environmen
 . .venv/bin/activate && pip install -r requirements-dev.txt && python -m pytest
 ```
 
+### Browser tests
+
+`browser_tests/` opens real pages in a browser, against the real app with invented data (`browser_tests/server.py`):
+
+```
+playwright install chromium-headless-shell      # once
+python -m pytest browser_tests
+```
+
+To look at that app yourself: `COACH_DB=/tmp/coach-trial.db uvicorn browser_tests.server:app`, then open http://localhost:8000.
+`.factory/setup` does all of this in one go, for a folder of its own (`.factory/teardown` stops it).
+
 ### Tests with the services outside
 
 intervals.icu, Google and Claude are stood in for at the network (`tests/support.py`), so the app's own clients build every request.
@@ -16,7 +28,6 @@ What the app sends, and what it makes of the answer, is written in the tests as 
 When a request changes on purpose, read the difference, then accept it:
 
 ```
-pip install black                               # only lays out the snapshots
 python -m pytest --inline-snapshot=create       # fills in the empty ones
 python -m pytest --inline-snapshot=fix          # accepts the changed ones
 ```
@@ -36,6 +47,7 @@ python -m pytest --inline-snapshot=fix          # accepts the changed ones
 - `app/clock.py`: how times and dates are read and written.
 - `app/db.py`: the SQLite storage in `data/coach.db`: settings, library facts (`documents`), cached activities and wellness, plans (`proposals`), feedback, answers, calendar events, questions to the coach (`chat`) and watch backups.
 - `static/`: the single-page app, its service worker and the vendored ac-ui kit.
+- `browser_tests/`: the tests in a real browser, and the app with invented data they use.
 - `tests/`: the tests, `test_services.py` for what goes to the services and `test_app.py` for the rest. `.github/workflows/ci.yml` runs them on every pull request and on `main`.
 
 ## Page styles

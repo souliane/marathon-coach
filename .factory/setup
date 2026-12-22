@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Makes this folder ready to work in: Python 3.15, the packages, a browser, and the app running with invented data.
+# Nothing is shared with another copy of this repository, and .factory/teardown takes the running parts away again.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+port=${FACTORY_PORT:-8000}
+run=$PWD/.factory/run
+
+.factory/teardown
+mkdir -p "$run"
+export UV_PYTHON_PREFERENCE=only-managed
+[ -x .venv/bin/python ] || uv venv --quiet --python 3.15
+uv pip install --quiet --python .venv/bin/python --only-binary :all: -r requirements-dev.txt
+.venv/bin/playwright install chromium-headless-shell > "$run/browser.log" 2>&1 || { cat "$run/browser.log" >&2; exit 1; }
+
+site=http://127.0.0.1:$port
+[ -z "${FACTORY_ENV:-}" ] || printf '%s\n' "SITE_URL=$site" >> "$FACTORY_ENV"
+COACH_DB=$run/coach.db setsid .venv/bin/python -m uvicorn browser_tests.server:app --host 127.0.0.1 --port "$port" \
+	--reload --reload-dir app --reload-dir browser_tests --timeout-graceful-shutdown 3 > "$run/site.log" 2>&1 < /dev/null &
+echo $! > "$run/site.pid"
+for _ in $(seq 120); do
+	curl --silent --fail --output /dev/null "$site/api/setup" && echo "The app is at $site" && exit 0
+	sleep 0.5
+done
+echo "The app doesn't answer at $site:" >&2
+tail -n 20 "$run/site.log" >&2
+exit 1
