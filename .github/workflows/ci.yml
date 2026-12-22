@@ -28,5 +28,5 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       # The image's Python and its wheels-only install, so a pin without a 3.15 wheel fails here too.
       - run: uv venv --clear --python 3.15
-      - run: "uv pip install --only-binary :all: -r requirements.txt"
+      - run: "uv pip install --only-binary :all: -r requirements-dev.txt"
       - run: uv run --no-project python -m pytest -q
