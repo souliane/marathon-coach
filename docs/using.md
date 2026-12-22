@@ -93,7 +93,8 @@ second, without a reload. The page keeps one connection open (`GET /api/events`,
 only when that is different.
 
 It never draws over what you are doing: with text typed into a plan, a day unticked, unsaved settings or an open dialog,
-it waits until you have sent or undone that, and says that something new is there. A page in the background closes its
+it waits until you have sent, saved or undone that, and says that something new is there. Saving Settings only
+sends the fields you changed. A page in the background closes its
 connection and catches up when you come back to it. What you change directly in intervals.icu or Garmin Connect shows when
 you open the Watch tab, or come back to it after more than a minute.
 

@@ -8,7 +8,7 @@ cp .env.example .env && chmod 600 .env    # set COACH_PASSWORD to a random passp
 ```
 
 The Funnel URL is public, so the password is the only gate. The browser also asks for a user name: anything works.
-A client is locked out for up to 10 minutes after 8 wrong attempts. Update: put the new code over the checkout (keep `data/` and `.env`) and run the script again.
+A client is locked out for up to 10 minutes after 8 different wrong passwords. Update: put the new code over the checkout (keep `data/` and `.env`) and run the script again.
 Back up `data/coach.db`. It holds your API keys and health data in plain text, so keep the copies encrypted.
 
 Wrong attempts are counted by the visitor's address, which the app takes from `X-Forwarded-For`. It believes that header only

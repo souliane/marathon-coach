@@ -11,7 +11,7 @@ from app import coach, db, jobs, live, main
 STATIC = Path(main.__file__).parent.parent / "static"
 
 
-SILENCE = ": still here\n\n"  # what the stream says after fifty looks without a change
+SILENCE = "event: beat\ndata: {}\n\n"  # what the stream says after fifty looks without a change
 
 
 def listening(story):
@@ -85,10 +85,27 @@ def test_a_new_day_and_another_time_zone_are_changes(client, the_time):
 
 
 def test_the_stream_is_sent_as_events_and_needs_the_password(client, monkeypatch):
-    answer = asyncio.run(main.events())
-    assert answer.media_type == "text/event-stream"
+    async def opened():
+        answer = await main.events()
+        assert answer.media_type == "text/event-stream"
+        assert await anext(answer.body_iterator) == "retry: 2000\n\n"
+        assert json.loads((await anext(answer.body_iterator)).removeprefix("data: "))["mark"] == client.get("/api/setup").json()["mark"]
+
+    asyncio.run(opened())
     monkeypatch.setenv("COACH_PASSWORD", "a made-up passphrase")
     assert client.get("/api/events").status_code == 401
+
+
+def test_a_change_while_the_page_reads_its_setup_is_told_afterwards(client, monkeypatch):
+    read, before = db.get_settings, db.revision
+
+    def a_change_right_after():
+        settings = read()
+        db.save_settings({"weekly_km": "50"})
+        return settings
+
+    monkeypatch.setattr(db, "get_settings", a_change_right_after)
+    assert client.get("/api/setup").json()["mark"].split("-")[1] == str(before) != str(db.revision)
 
 
 def page_reads():
