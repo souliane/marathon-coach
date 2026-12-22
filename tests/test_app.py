@@ -1156,6 +1156,15 @@ def test_a_decline_must_name_a_workout_of_the_plan(client, monkeypatch, outside,
     assert statuses() == {pid: "pending"} and outside.writes() == []
 
 
+def test_a_new_start_time_is_a_change_a_revised_plan_names():
+    def run(**kw):
+        return {"date": "2027-01-06", "name": "Easy run", "sport": "Run", "est_km": 8, "blocks": [], **kw}
+
+    assert coach.plan_changes([run(start="18:00")], [run(start="12:30")]) == ["Changed: Easy run, 2027-01-06 (time 18:00 → 12:30)"]
+    assert coach.plan_changes([run()], [run(start="12:30", est_km=9)]) == ["Changed: Easy run, 2027-01-06 (time – → 12:30, distance 8 → 9 km)"]
+    assert coach.plan_changes([run(start=None)], [run()]) == []
+
+
 def test_a_change_in_words_revises_the_plan_and_says_what_changed(client, monkeypatch, outside):
     old = propose(client, monkeypatch, "weekly", coach_reply([(1, "Run", {"name": "Long run"}), (3, "Run", {"name": "Easy"}),
                                                               (4, "Yoga", {"name": "Stretch"})]))

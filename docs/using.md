@@ -41,7 +41,7 @@ sit under the header. A refusal of what you typed (an empty feedback, an empty u
 Only the newest pending plan of a kind (weekly, daily) waits for you: storing a new one marks the older ones superseded,
 and the Plan page folds them under *Earlier*. On a pending weekly plan you can answer the coach's questions and ask
 for a change in words, then press *Send my answers to the coach* (or *Ask for this change*): the coach gets the current plan, your
-request, answers and declines, keeps what you did not mention, and the new plan says what was added, removed, moved or changed (distance, steps,
+request, answers and declines, keeps what you did not mention, and the new plan says what was added, removed, moved or changed (start time, distance, steps,
 notes, or a new name on the same day).
 Approving or declining keeps typed answers too, so the next plan sees them; approving with a change request typed asks first,
 because only *Ask for this change* sends it. *Get a new plan* asks before it replaces a plan waiting for your OK.
@@ -50,7 +50,7 @@ Each workout has a Keep toggle: approving sends only the kept ones (preview, wat
 as declined, with an optional reason, and the coach sees them. An unticked day still counts as covered by the plan: an
 earlier coach workout on that day and sport is removed, and the preview lists it under *Removed from your watch*.
 The Plan page shows the plan waiting for your OK (titled by its week, with a line such as "5 sessions · 55 km running · 1 hard ·
-rest Sun, Thu" and one row per day with the workout's start time, rest days included), then the newest approved plan with a day still to come (so a plan approved today that starts tomorrow is there), then earlier ones folded.
+rest Sun, Thu" and one row per day with the workout's start time if it has one, rest days included), then the newest approved plan with a day still to come (so a plan approved today that starts tomorrow is there), then earlier ones folded.
 Declining a whole plan asks first. In the send-to-watch preview, a day where one of your own workouts stays next to a new
 one is flagged ("Wed 23 Dec will have 2 workouts: …") with *Remove …* and *Keep both*. The app deletes one of your own
 workouts only when you press *Remove* for it there: the preview is shown again with it under *Removed from your watch*,

@@ -8,7 +8,8 @@ Everything is set in the app's Settings page, nothing is hard-coded.
    workouts in with their start time.
    - *Only want to see the workouts in Google?* Then you don't need any of this: intervals.icu can
      [export its calendar as a link](https://forum.intervals.icu/t/576), which Google Calendar takes under *Other calendars → From URL*.
-     Google reads such a link again only after hours, and the coach sees no appointments.
+     The workouts then have no start time (they should show as all-day entries), Google reads such a link again only after hours,
+     and the coach sees no appointments.
    - Choose the calendar: the app reads and writes this one only. To let the coach plan around your appointments, take the calendar
      that holds them; the workouts then go into it too. A new, empty calendar only receives workouts.
    - [Make a project](https://console.cloud.google.com/projectcreate) and enable the
@@ -19,7 +20,7 @@ Everything is set in the app's Settings page, nothing is hard-coded.
    - In Google Calendar, open the calendar's *Settings and sharing* → *Share with specific people* and add the service account's
      e-mail with the right to make changes and see all event details. Further down is the *Calendar ID*.
    - Put the *Calendar ID* and the whole text of the file into the app's Settings, save, and press *Fetch latest runs* on Today.
-     Your appointments then show there. Delete the downloaded file: it is a key.
+     The times of your appointments then show there, as "busy" unless you share the titles. Delete the downloaded file: it is a key.
    - Event titles are hidden from the AI by default (it only sees "busy"). Switch in Settings if you want it to see titles.
 3. **Claude**, first match wins:
    1. an Anthropic API key saved in Settings (create one in the Claude Console: https://platform.claude.com/keys/api-keys);

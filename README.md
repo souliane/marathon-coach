@@ -61,8 +61,9 @@ When the coach runs, Claude gets:
 
 - Fetching activities and wellness from intervals.icu works on a live account.
 - Tried once with real accounts, in December 2026: a strength workout went through intervals.icu to Garmin Connect and into Google
-  Calendar, a new plan moved it to another time, and the coach planned around an appointment it had read there.
-- Not tried there yet: a run with its heart-rate zones, removing a workout, an import and a restore. These follow the public API
+  Calendar, a new plan moved it to another time in Google Calendar and left no duplicate in intervals.icu, and the coach planned
+  around an appointment it had read in Google Calendar.
+- Not confirmed yet: that a workout shows on the watch itself. Not tried there yet: a run with its heart-rate zones, removing a workout, an import and a restore. These follow the public API
   documentation and are tested against a stand-in. Try one workout first, and check it on the watch.
 - Everything is stored in `data/coach.db` (API keys and your answers to the coach included, plain text): protect the server.
 - While an upload is read, files over 1 MB are spooled to `/tmp` and Claude Code runs with a temporary home under `/tmp`;

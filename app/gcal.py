@@ -1,5 +1,5 @@
 """Google Calendar via a service account (no expiring user login). Share a calendar with the service
-account's e-mail ("Make changes to events") and put the calendar ID + the key JSON in Settings.
+account's e-mail (with the right to change events) and put the calendar ID + the key JSON in Settings.
 Uses the Calendar v3 REST API. Idempotent: events get deterministic IDs, so re-approving a plan updates them."""
 import hashlib
 from datetime import datetime, timedelta
