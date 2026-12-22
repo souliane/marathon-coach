@@ -33,7 +33,8 @@ def on_watch(client):
 def cleared_in_the_calendar(outside):
     """The day and sport behind each Google Calendar event the app deleted; the event's id is a hash of the two."""
     workouts = {gcal.event_id({"date": day(d), "sport": s}): (day(d), s) for d in range(-7, 15) for s in ("Run", "Ride")}
-    return sorted(workouts[r.rsplit("/", 1)[1]] for r in outside.writes("www.googleapis.com") if r[0].startswith("D"))
+    return sorted(workouts[r.rsplit("/", 1)[1]] for r in outside.writes("www.googleapis.com")
+                  if isinstance(r, str) and r.startswith("DELETE "))
 
 
 def test_settings_mask_secrets(client):
