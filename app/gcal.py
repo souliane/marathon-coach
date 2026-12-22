@@ -20,6 +20,7 @@ class GCalError(IntegrationError):
 
 
 def token_from_service_account(info):
+    from google.auth.exceptions import GoogleAuthError, TransportError
     from google.auth.transport.requests import Request
     from google.oauth2 import service_account
     try:
@@ -29,7 +30,12 @@ def token_from_service_account(info):
 
     def token():
         if not creds.valid:
-            creds.refresh(Request())
+            try:
+                creds.refresh(Request())
+            except TransportError as e:
+                raise GCalError(f"Google Calendar could not be reached: {e}") from e
+            except GoogleAuthError as e:  # a deleted key, a removed account, a clock that is wrong
+                raise GCalError(f"Google Calendar 401: the sign-in was refused: {e}") from e
         return creds.token
     return token
 

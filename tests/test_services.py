@@ -12,7 +12,7 @@ import pytest
 from inline_snapshot import Is, snapshot
 
 from app import coach, db, gcal, main
-from app.intervals import Intervals, IntervalsError, external_id, to_event
+from app.intervals import Intervals, IntervalsError, external_id, render_workout, to_event
 from support import API_KEY, NOW, UNREACHABLE, claude_answers, coach_job, day, facts_reply, plan_reply, readable, reply, upload
 
 RUN = {
@@ -321,7 +321,7 @@ Strong up, easy back down.
 
 6x
 - Hard 0.4km Z4 HR
-- 2.5m Z1 HR
+- 2m30s Z1 HR
 """,
                         "external_id": "coach-2027-01-05-Run",
                     }
@@ -349,6 +349,14 @@ def test_an_intervals_failure_keeps_the_raw_answer_for_the_log(client, intervals
         intervals.events("2027-01-01", "2027-07-20")
     assert str(failed.value) == says
     assert outside.sent == snapshot(["GET intervals.icu/api/v1/athlete/i42/events?oldest=2027-01-01&newest=2027-07-20"])
+
+
+@pytest.mark.parametrize(
+    ("minutes", "written"),
+    [(45, "45m"), (2.5, "2m30s"), (0.5, "30s"), (90, "90m"), (1.33, "1m20s"), (0.001, "1s")],
+)
+def test_a_step_is_written_in_whole_minutes_and_seconds(minutes, written):
+    assert render_workout({"blocks": [{"steps": [{"minutes": minutes, "zone": 2}]}]}) == f"- {written} Z2 HR\n"
 
 
 # --- Google Calendar -------------------------------------------------------------
@@ -543,7 +551,9 @@ def test_a_calendar_failure_keeps_the_raw_answer_for_the_log(client, calendar, o
     )
 
 
-def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outside):
+@pytest.fixture
+def google_key(client):
+    """A service account key as Google gives it, but signing in at another address."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -566,6 +576,9 @@ def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outs
         }
     )
     main.gcal_factory = main._gcal
+
+
+def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outside, google_key):
     assert client.post("/api/sync").json() == snapshot({"activities": 1, "wellness": 1, "calendar": 2})
     assert [r for r in outside.sent if "google" in str(r)] == snapshot(
         [
@@ -589,6 +602,47 @@ def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outs
         ]
     )
     assert outside.headers[-1] == snapshot({"authorization": "Bearer made-up-google-token"})
+
+
+@pytest.mark.parametrize(
+    ("answer", "shown", "logged"),
+    [
+        (
+            reply(400, {"error": "invalid_grant", "error_description": "Invalid JWT Signature."}),
+            snapshot((502, {"detail": "Google Calendar refused the service account. Check it in Settings → Google Calendar."})),
+            "Invalid JWT Signature.",
+        ),
+        (
+            reply(401, {"error": "invalid_client"}),
+            snapshot((502, {"detail": "Google Calendar refused the service account. Check it in Settings → Google Calendar."})),
+            "invalid_client",
+        ),
+        (UNREACHABLE, snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})), "Connection refused"),
+    ],
+    ids=["deleted-key", "unknown-account", "unreachable"],
+)
+def test_a_refused_google_sign_in_is_said_plainly_and_logged_raw(client, outside, google_key, caplog, answer, shown, logged):
+    outside.services["oauth2.googleapis.com"].instead["POST token"] = answer
+    r = client.post("/api/sync")
+    assert (r.status_code, r.json()) == shown and logged in caplog.text
+    assert outside.sent[-1] == snapshot(
+        (
+            "POST oauth2.googleapis.com/token",
+            {
+                "assertion": [
+                    {"typ": "JWT", "alg": "RS256"},
+                    {
+                        "iat": 1797872400,
+                        "exp": 1797876000,
+                        "iss": "coach@example.invalid",
+                        "aud": "https://oauth2.googleapis.com/token",
+                        "scope": "https://www.googleapis.com/auth/calendar",
+                    },
+                ],
+                "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            },
+        )
+    )
 
 
 # --- Claude, with an API key -------------------------------------------------------

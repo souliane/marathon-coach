@@ -56,6 +56,12 @@ class Intervals:
 ZONE_LABEL = {1: "Z1", 2: "Z2", 3: "Z3", 4: "Z4", 5: "Z5"}
 
 
+def _duration(minutes):
+    """2.5 -> "2m30s": intervals.icu documents whole minutes and seconds, not decimals, and "m" is minutes there."""
+    whole, seconds = divmod(max(1, round(minutes * 60)), 60)
+    return (f"{whole}m" if whole else "") + (f"{seconds}s" if seconds else "")
+
+
 def render_workout(workout):
     """Render our structured workout into intervals.icu workout text (heart-rate zones)."""
     lines = []
@@ -68,7 +74,7 @@ def render_workout(workout):
             lines.append(f"{reps}x")
         for st in block["steps"]:
             if st.get("minutes"):
-                dur = f"{st['minutes']:g}m"
+                dur = _duration(st["minutes"])
             else:
                 dur = f"{st['km']:g}km"
             label = (st.get("label") or "").strip()
