@@ -1,5 +1,6 @@
 """FastAPI app: JSON API + static PWA. Single user, protected by HTTP Basic (COACH_PASSWORD)."""
 import base64
+import hmac
 import io
 import ipaddress
 import json
@@ -56,8 +57,9 @@ gcal_factory = _gcal
 
 # Static PWA files: browsers fetch the manifest, its icons, the home-screen icon and the service worker without credentials.
 PUBLIC_PATHS = {"/manifest.json", "/sw.js", "/icon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"}
-FAILS = {}  # client -> [timestamps of failed logins]
-MAX_FAILS, WINDOW = 8, 600  # 8 wrong passwords per 10 minutes per client, then 429 until the window passes
+FAILS = {}  # client -> {wrong password, as a digest: when it was first given}
+MAX_FAILS, WINDOW = 8, 600  # 8 different wrong passwords per 10 minutes per client, then 429 until the window passes
+FAILS_KEY = secrets.token_bytes(32)
 MIN_PASSWORD, PLACEHOLDER = 16, "change-me"  # .env.example and the README use the placeholder
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
@@ -96,7 +98,7 @@ def _basic_password(request: Request):
 
 def _forget_old_failures(now):
     for ip in list(FAILS):
-        if recent := [t for t in FAILS[ip] if now - t < WINDOW]:
+        if recent := {digest: t for digest, t in FAILS[ip].items() if now - t < WINDOW}:
             FAILS[ip] = recent
         else:
             del FAILS[ip]
@@ -124,7 +126,8 @@ def _password_refusal(request: Request):
     if len(FAILS.get(ip, ())) >= MAX_FAILS:
         return _refused("Too many failed attempts. Try again later.", 429)
     if not secrets.compare_digest(given.encode(), pw.encode()):
-        FAILS.setdefault(ip, []).append(now)
+        # The same one again is no new guess: open pages keep trying the old password after a change.
+        FAILS.setdefault(ip, {}).setdefault(hmac.digest(FAILS_KEY, given.encode(), "sha256"), now)
         return challenge
     FAILS.pop(ip, None)
     return None
@@ -558,7 +561,7 @@ def _coach_job(kind: str, key: str, work: Callable[[], dict]) -> JSONResponse:
 
 @app.get("/api/events")
 async def events():
-    return StreamingResponse(live.news(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+    return StreamingResponse(live.news(), media_type="text/event-stream")
 
 
 @app.get("/api/jobs")

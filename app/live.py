@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from . import coach, db, jobs
 
 STEP = 0.3  # seconds between two looks; a change is told once two looks agree, so a fetch that writes many rows is told once
-BEAT = 15  # seconds of silence before a sign of life, so that no proxy closes the stream
+BEAT = 15  # seconds of silence before a sign of life, so that no proxy closes the stream and the page notices a dead one
 STARTED = uuid.uuid4().hex[:8]
 
 
@@ -33,7 +33,7 @@ async def news(step: float = STEP, beat: float = BEAT) -> AsyncIterator[str]:
             yield f"data: {json.dumps(now)}\n\n"
         elif silent >= beat:
             silent = 0.0
-            yield ": still here\n\n"
+            yield "event: beat\ndata: {}\n\n"
         before = now
         await asyncio.sleep(step)
         silent += step

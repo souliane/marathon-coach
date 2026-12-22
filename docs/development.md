@@ -29,7 +29,7 @@ python -m pytest --inline-snapshot=fix          # accepts the changed ones
 - `app/main.py`: the FastAPI app, its endpoints, sign-in and the schedule.
 - `app/coach.py`: the coach's rules, the data it is given, the Claude call, and the weekly plan and daily check.
 - `app/jobs.py`: coach runs in the background.
-- `app/live.py`: the stream that tells open pages that something changed. Every write through `app/db.py` counts, so new code has nothing to announce. A tab that shows something new needs that address in `READS` in `static/app.js`, and a `GET` must not write.
+- `app/live.py`: the stream that tells open pages that something changed. Every write through `app/db.py` counts, so new code has nothing to announce. A tab that shows something new needs that address in `READS` in `static/app.js`, and a `GET` must not write each time: every look would be news.
 - `app/watch.py`: previews, backups, export and import of the watch calendar.
 - `app/intervals.py`, `app/gcal.py`: the intervals.icu and Google Calendar clients.
 - `app/errors.py`: the plain words for every failure the athlete sees.

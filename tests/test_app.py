@@ -362,7 +362,7 @@ def test_login_throttle_and_public_pwa_files(client, monkeypatch):
     assert client.get("/api/settings", auth=good).status_code == 200
     visitor = visitors("172.24.0.1")
     for i in range(main.MAX_FAILS):  # the left part of the header is whatever the visitor typed
-        visitor.get("/api/settings", auth=("me", "wrong"), headers={"x-forwarded-for": f"10.0.0.{i}, 5.5.5.5"})
+        visitor.get("/api/settings", auth=("me", f"wrong {i}"), headers={"x-forwarded-for": f"10.0.0.{i}, 5.5.5.5"})
     assert visitor.get("/api/settings", auth=good, headers={"x-forwarded-for": "1.2.3.4, 5.5.5.5"}).status_code == 429
     assert visitor.get("/api/settings", auth=good, headers={"x-forwarded-for": "9.9.9.9"}).status_code == 200
 
@@ -380,9 +380,19 @@ def test_a_visitor_who_reaches_the_app_directly_cannot_choose_the_address_that_i
     monkeypatch.setenv("COACH_PASSWORD", PASSWORD)
     visitor = visitors("198.51.100.7")
     for i in range(main.MAX_FAILS):
-        assert visitor.get("/api/settings", auth=("me", "wrong"), headers=typed(i)).status_code == 401
+        assert visitor.get("/api/settings", auth=("me", f"wrong {i}"), headers=typed(i)).status_code == 401
     assert visitor.get("/api/settings", auth=("me", PASSWORD), headers=typed(99)).status_code == 429
     assert set(main.FAILS) == {"198.51.100.7"}
+
+
+def test_open_pages_that_keep_trying_the_old_password_lock_nobody_out(client, monkeypatch):
+    monkeypatch.delenv("COACH_DEV")
+    monkeypatch.setenv("COACH_PASSWORD", PASSWORD)
+    visitor = visitors("172.24.0.1")
+    for _ in range(3 * main.MAX_FAILS):
+        assert visitor.get("/api/events", auth=("me", "the old password")).status_code == 401
+    assert "the old password" not in repr(main.FAILS)
+    assert visitor.get("/api/settings", auth=("me", PASSWORD)).status_code == 200
 
 
 def test_a_proxy_that_adds_its_own_header_line_is_read_last(client, monkeypatch):
@@ -396,8 +406,8 @@ def test_wrong_passwords_from_one_ipv6_network_count_together_and_odd_addresses_
     monkeypatch.delenv("COACH_DEV")
     monkeypatch.setenv("COACH_PASSWORD", PASSWORD)
     behind = visitors("172.24.0.1")
-    for address in ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", "2001:db8:1:3::1", "::ffff:5.5.5.5", "5.5.5.5", "x" * 5000):
-        behind.get("/api/settings", auth=("me", "wrong"), headers={"x-forwarded-for": address})
+    for n, address in enumerate(("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", "2001:db8:1:3::1", "::ffff:5.5.5.5", "5.5.5.5", "x" * 5000)):
+        behind.get("/api/settings", auth=("me", f"wrong {n}"), headers={"x-forwarded-for": address})
     assert {k: len(v) for k, v in main.FAILS.items()} == {"2001:db8:1:2::/64": 2, "2001:db8:1:3::/64": 1, "5.5.5.5": 2, "?": 1}
 
 
@@ -1682,7 +1692,7 @@ def test_throttle_keeps_only_addresses_with_recent_failures(client, monkeypatch)
     import time
     monkeypatch.delenv("COACH_DEV")
     monkeypatch.setenv("COACH_PASSWORD", PASSWORD)
-    main.FAILS["7.7.7.7"] = [time.time() - main.WINDOW - 1]
+    main.FAILS["7.7.7.7"] = {b"made up": time.time() - main.WINDOW - 1}
     client = visitors("172.24.0.1")
     client.get("/api/settings", auth=("me", "wrong"), headers={"x-forwarded-for": "8.8.8.8"})
     assert set(main.FAILS) == {"8.8.8.8"}
