@@ -333,10 +333,16 @@ def validate_workouts(workouts, avg_weekly_km):
                 raise ValueError(f"unknown sport {w['sport']}")
             if not w.get("name") or not w.get("blocks"):
                 raise ValueError("missing name or blocks")
+            if not isinstance(w["name"], str) or not isinstance(w.get("notes") or "", str):
+                raise ValueError("name and notes must be text")
             for b in w["blocks"]:
                 if not b.get("steps"):
                     raise ValueError("empty block")
+                if not 1 <= int(b.get("repeat") or 1) <= 99:
+                    raise ValueError("a block repeats 1 to 99 times")
                 for st in b["steps"]:
+                    if not isinstance(st.get("label") or "", str):
+                        raise ValueError("a label must be text")
                     if bool(st.get("minutes")) == bool(st.get("km")):
                         raise ValueError("step needs exactly one of minutes/km")
                     if int(st["zone"]) not in (1, 2, 3, 4, 5):
@@ -346,8 +352,8 @@ def validate_workouts(workouts, avg_weekly_km):
             w["est_km"] = float(w.get("est_km") or 0)
             warnings += _drop_unusable_timing(w)
             clean.append(w)
-        except (KeyError, ValueError, TypeError, OverflowError) as e:
-            warnings.append(f"Dropped a workout the coach proposed ({w.get('name', '?')}): {e}")
+        except (AttributeError, KeyError, ValueError, TypeError, OverflowError) as e:
+            warnings.append(f"Dropped a workout the coach proposed ({w.get('name', '?') if isinstance(w, dict) else '?'}): {e}")
     dates = [w["date"] for w in clean]
     if len(dates) != len(set(dates)):
         warnings.append("Two workouts share a date; check the plan before approving.")

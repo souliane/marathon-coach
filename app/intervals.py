@@ -66,14 +66,20 @@ def _duration(minutes):
 
 def _plain_notes(text):
     """intervals.icu reads a line that starts with "-" as a step and "5x" as a repeat: written so that they stay text."""
-    text = re.sub(r"(?m)^(\s*)[-*+]+(?=\s|\d)", r"\1•", text.strip())
-    text = re.sub(r"(\d)\s*[xX]\s*(?=\d)", r"\1 × ", text)
-    return re.sub(r"\b(\d+)\s?[xX]\b", r"\1 times", text)
+    text = "\n".join(text.strip().splitlines())
+    text = re.sub(r"(?m)^(\s*)-(?=\d)", "\\1\u2212", text)  # "-5°C" keeps its minus, as a minus sign
+    text = re.sub(r"(?m)^(\s*)-++[^\S\n]*+(?=\S)", r"\1• ", text)
+    text = re.sub(r"(\d)[^\S\n]*[xX][^\S\n]*(?=\d)", r"\1 × ", text)
+    return re.sub(r"(\d)[^\S\n]?[xX](?![\w-])", r"\1 ×", text)
+
+
+UNIT = r"(?:h|min|minutes?|m|sec|seconds?|s|km|k|mtr|meters?|metres?|mi|miles?|x|%|bpm)"
 
 
 def _cue(label):
     """The words before a step's length. A number there would be read as the length, so only the words without one stay."""
-    words = re.sub(r"\d[\d.,:]*\s*(?:h|min|minutes?|m|sec|seconds?|s|km|k|mtr|meters?|metres?|mi|miles?|x|%|bpm)?(?![a-z])", " ", label or "", flags=re.I)
+    label = re.sub(r"(?i)\bVO2", "VO₂", label or "")  # not a digit that starts a length
+    words = re.sub(rf"(?i)(?<!\w)\d[\d.,:]*(?:\s*{UNIT})?(?:/{UNIT})?(?![^\W\d_])", " ", label)
     return " ".join(w for w in words.split() if re.search(r"[^\W\d_]", w) and not re.search(r"[\d^<>]", w))
 
 

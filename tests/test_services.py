@@ -360,6 +360,46 @@ def test_a_step_is_written_in_whole_minutes_and_seconds(minutes, written):
     assert render_workout({"blocks": [{"steps": [{"minutes": minutes, "zone": 2}]}]}) == f"- {written} Z2 HR\n"
 
 
+@pytest.mark.parametrize(
+    ("notes", "written"),
+    [
+        ("-Easy 10m", "• Easy 10m"),
+        ("-(10m) easy", "• (10m) easy"),
+        ("-- 10m easy", "• 10m easy"),
+        ("Core:\r- 10m plank\u2028- 5m rest", "Core:\n• 10m plank\n• 5m rest"),
+        ("-10m easy", "−10m easy"),
+        ("-5°C heute, +5 Schläge sind normal", "−5°C heute, +5 Schläge sind normal"),
+        ("+5 Schläge\n*10 min easy*\n---\nEnde", "+5 Schläge\n*10 min easy*\n---\nEnde"),
+        ("3x pro Seite, 3x par semaine", "3 × pro Seite, 3 × par semaine"),
+        ("Zone 2 X-Trainer, 10xig", "Zone 2 X-Trainer, 10xig"),
+        ("Hügel 5x\n10 min auslaufen", "Hügel 5 ×\n10 min auslaufen"),
+        ("Allure 4:30-4:45, 10-15 % de moins", "Allure 4:30-4:45, 10-15 % de moins"),
+    ],
+)
+def test_notes_stay_text_in_every_language(notes, written):
+    assert render_workout({"notes": notes, "blocks": []}) == written + "\n"
+
+
+@pytest.mark.parametrize(
+    ("label", "written"),
+    [
+        ("6 Hügel", "Hügel"),
+        ("3 Sätze", "Sätze"),
+        ("400 mètres", "mètres"),
+        ("3 séries", "séries"),
+        ("Échauffement 10 min", "Échauffement"),
+        ("VO2max", "VO₂max"),
+        ("vo2 max 3min", "VO₂ max"),
+        ("5k pace", "pace"),
+        ("Tempo 4:30/km", "Tempo"),
+        ("2x10m Z4", ""),
+    ],
+)
+def test_a_label_keeps_its_words_and_loses_its_numbers(label, written):
+    text = render_workout({"blocks": [{"steps": [{"label": label, "km": 1, "zone": 4}]}]})
+    assert text == f"- {written} 1km Z4 HR\n".replace("-  ", "- ")
+
+
 def test_notes_and_labels_never_become_steps(intervals, outside):
     """intervals.icu makes a step of each "- " line and a repeat of "5x", wherever they stand."""
     notes = "Warm up well, then 6x2 min uphill.\n- 10m core\n  - 3x plank\n* breathe\nLast set 5x\nKeep 10-15 beats in reserve, well-rested or not."
@@ -379,9 +419,9 @@ def test_notes_and_labels_never_become_steps(intervals, outside):
                         "description": """\
 Warm up well, then 6 × 2 min uphill.
 • 10m core
-  • 3 times plank
-• breathe
-Last set 5 times
+  • 3 × plank
+* breathe
+Last set 5 ×
 Keep 10-15 beats in reserve, well-rested or not.
 
 - Hard 1km Z4 HR
