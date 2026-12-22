@@ -15,11 +15,11 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import Request, FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
-from . import coach, db, jobs, watch
+from . import coach, db, jobs, live, watch
 from .clock import clock_time, day_label, span_label
 from .errors import PlainError, plain_error
 from .gcal import GCal, GCalError, token_from_service_account
@@ -489,8 +489,9 @@ def _todays_check(s, today):
 
 @app.get("/api/setup")
 def setup():
+    revision = db.revision  # before anything is read: a change in between is then told, not missed
     s = db.get_settings()
-    return _page_basics(s, coach.today_in(s))
+    return _page_basics(s, coach.today_in(s)) | {"mark": live.mark(revision, s)}
 
 
 def _page_basics(s, today):
@@ -553,6 +554,11 @@ def _coach_job(kind: str, key: str, work: Callable[[], dict]) -> JSONResponse:
     except jobs.Busy as busy:
         raise HTTPException(409, str(busy)) from None
     return JSONResponse(job.shown(), status_code=202)
+
+
+@app.get("/api/events")
+async def events():
+    return StreamingResponse(live.news(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
 
 
 @app.get("/api/jobs")

@@ -39,11 +39,18 @@ const templatesLoaded = fetch(TEMPLATES)
   .catch(e => { fail(new Error(`The page could not load its layouts (${TEMPLATES}: ${e.message}). Reload the page to try again.`)); return false });
 const load = render => templatesLoaded.then(loaded => loaded && render()).catch(fail);
 
-async function api(path, opts={}){
+async function request(path, opts={}){
   if(opts.body && !(opts.body instanceof FormData)){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(opts.body)}
   const r = await fetch('/api'+path, opts);
   const data = await r.json().catch(()=>({}));
   if(!r.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : data.detail?.[0]?.msg || r.statusText), {status: r.status});
+  return data;
+}
+// What the page shows comes from these reads: `seen` keeps the last answer to each as text, `ahead` an answer that is already here.
+const seen = {}, ahead = {};
+async function api(path, opts={}){
+  const read = !opts.method, data = read && ahead[path] || await request(path, opts);
+  if(read){ delete ahead[path]; seen[path] = JSON.stringify(data) }
   return data;
 }
 // A button whose idle words change while it works (Check again) keeps them in data-idle.
@@ -132,13 +139,15 @@ function refreshEnabled(){
   document.querySelectorAll('p[data-needs]').forEach(hint => { hint.hidden = !!setup[hint.dataset.needs] });
 }
 function knowSetup(d){
+  showing ??= d.mark;
   setup = d.setup; optionalSteps = d.optional_steps; nextStep = d.next_step; zone = d.timezone; today = d.date; runSports = d.run_sports; zoneWords = d.zones;
   refreshEnabled();
   return load(connectionHelp);
 }
 const refreshSetup = () => api('/setup').then(knowSetup);
 
-// The coach takes minutes, longer than the connection stays open: a run starts as a job and the page polls it.
+// The coach takes minutes, longer than a connection stays open: a run starts as a job. The page looks after it when the live
+// stream says that something changed, and every few seconds in case there is no stream.
 const LEAVE = 'This takes 1–3 minutes. You can leave this page';
 const WAIT = {
   weekly: `Your coach is writing the plan. ${LEAVE}; it will be on Plan when you come back.`,
@@ -148,29 +157,35 @@ const WAIT = {
 };
 const JOB_BUTTON = {weekly: 'btn-weekly', daily: 'btn-daily', ask: 'btn-ask'};
 const JOB_AREA = {weekly: 'proposals-out'};
+const PLAN_READY = 'The new plan is ready.';
 const JOB_DONE = {
-  weekly: () => { notify('The new plan is ready.'); return Promise.all([load(renderPlan), refreshSetup()]) },
+  weekly: () => { notify(PLAN_READY); return Promise.all([load(renderPlan), refreshSetup()]) },
   daily: () => load(renderToday),
   ask: () => { $('f-question').value = ''; refreshEnabled(); return renderAsked() },
 };
 // A dropped connection (phone asleep, proxy hiccup) is retried; only a lost job (404) or a failed run ends the wait.
 async function poll(job){
   while(job.status === 'running'){
-    await sleep(2500);
+    await Promise.race([sleep(2500), nextNews]);
     try{ job = await api(`/jobs/${job.id}`) }catch(e){ if(e.status && e.status < 500) throw e }
   }
   if(job.status === 'error') throw new Error(job.error);
   return job.result;
 }
-const following = {};
-function follow(job){
+// A run started here shows its result at once. One from another device or the schedule shows its result like every other
+// change (refresh), so that nothing typed here is lost.
+const following = {}, startedHere = new Set();
+function follow(job, here = true){
   const area = JOB_AREA[job.kind] && $(JOB_AREA[job.kind]), wait = $(`wait-${job.kind}`);
+  if(here){ startedHere.add(job.kind); if(area) area.inert = true }
   return following[job.kind] ??= busy($(JOB_BUTTON[job.kind]), async () => {
-    if(area) area.inert = true;
     Object.assign(wait, {textContent: WAIT[job.kind], hidden: false});
-    try{ await JOB_DONE[job.kind](await poll(job)) }
-    catch(e){ if(shown === 'today') load(renderToday); throw e }  // the failure notice the run left
-    finally{ if(area) area.inert = false; wait.hidden = true; delete following[job.kind] }
+    try{
+      const result = await poll(job);
+      if(startedHere.has(job.kind)) await JOB_DONE[job.kind](result);
+      else if(job.kind === 'weekly') notify(PLAN_READY);
+    }catch(e){ if(startedHere.has(job.kind) && shown === 'today') load(renderToday); throw e }  // the failure notice the run left
+    finally{ if(area) area.inert = false; wait.hidden = true; delete following[job.kind]; startedHere.delete(job.kind) }
   });
 }
 const coachRun = (path, body) => async () => follow(await api(path, {method: 'POST', ...(body && {body: body()})}));
@@ -203,6 +218,7 @@ async function show(tab){
   }
   scrollTo(0, 0);
   await Promise.all([load(RENDER[tab]), tab === 'today' || refreshSetup().catch(fail)]);
+  drawnOn = today;
   if(shown === tab && section) placeOnPage(section);  // not after the athlete moved on during a slow load
 }
 // pushState, not location.hash: setting the hash would jump to the panel with that id.
@@ -211,6 +227,97 @@ document.querySelectorAll('input[name="tab"]').forEach(radio => radio.addEventLi
   show(radio.nextElementSibling.id);
 }));
 for(const event of ['hashchange', 'popstate']) addEventListener(event, () => show(tabInAddress()));
+
+// ---------- live: an open page shows what changed elsewhere, without a reload ----------
+// The server only says that something changed (app/live.py). The open tab then reads again what it shows, and is drawn again
+// only when an answer is different, and never over something the athlete is doing.
+const READS = {
+  today: ['/dashboard', '/coach/ask'],
+  plan: ['/proposals?kind=weekly'],
+  watch: ['/watch'],
+  library: ['/docs'],
+  settings: ['/settings', '/timezones'],
+};
+let showing, told, drawnOn;  // the server's mark for what the page shows, the last mark it told, the day the open tab was drawn on
+let nextNews, tellNews;
+const awaitNews = () => { nextNews = new Promise(resolve => { tellNews = resolve }) };
+awaitNews();
+
+const TEXT_FIELD = 'textarea, select, input:not([type="radio"], [type="checkbox"], [type="button"])';
+const typingIn = id => $(id).contains(document.activeElement) && document.activeElement.matches(TEXT_FIELD);
+const EDITED = {
+  plan: () => [...$('proposals-out').querySelectorAll('textarea, [type="text"]')].some(field => field.value)
+    || !!$('proposals-out').querySelector('.day-row [type="checkbox"]:not(:checked)'),
+  settings: () => unsaved,
+};
+const edited = () => !!EDITED[shown]?.();
+// A coach run takes minutes and changes nothing on the page until it ends, so its button does not hold the page back.
+const occupied = () => edited() || typingIn('proposals-out') || typingIn('settings-fields')
+  || !!document.querySelector('dialog[open], [aria-busy="true"]:not(#btn-weekly, #btn-daily, #btn-ask)');
+
+// Draws the open tab again and leaves the athlete where they were: the place on the page, open groups, a half-filled feedback form.
+async function drawAgain(){
+  const panel = $(shown), groups = [...panel.querySelectorAll('details[id]')].map(group => [group.id, group.open]);
+  const field = panel.contains(document.activeElement) ? document.activeElement : null, top = field?.getBoundingClientRect().top, place = scrollY;
+  const about = ($('f-note').value || $('f-rpe').querySelector('input:checked')) && $('f-about').value;
+  await load(RENDER[shown]);
+  for(const [id, open] of groups) if($(id)) $(id).open = open;
+  if(about && [...$('f-about').options].some(option => option.value === about)) $('f-about').value = about;
+  scrollTo(0, field?.isConnected ? scrollY + field.getBoundingClientRect().top - top : place);
+  drawnOn = today;
+}
+// False when there is something new that has to wait.
+async function catchUp(){
+  const tab = shown, answers = await Promise.all(READS[tab].map(async path => [path, await request(path)]));
+  await refreshSetup();
+  if(tab !== shown || drawnOn === today && answers.every(([path, data]) => JSON.stringify(data) === seen[path])) return true;
+  if(occupied()) return false;
+  Object.assign(ahead, Object.fromEntries(answers));
+  await drawAgain();
+  return true;
+}
+let refreshing = false;
+async function refresh(){
+  if(refreshing || !drawnOn) return;
+  refreshing = true;
+  let said = false;
+  try{
+    do{
+      const mark = told;
+      while(!await catchUp()){
+        if(edited() && !said){ said = true; notify("There is something new here. It shows once you've sent or undone your changes.", 'warn') }
+        do await sleep(1000); while(occupied());
+      }
+      showing = mark;
+    }while(showing !== told);
+  }catch{}  // no answer just now: `showing` stays behind, so the next word from the server tries again
+  finally{ refreshing = false }
+}
+
+let live, away = 0, retryIn = 5000, retry;
+function listen(){
+  clearTimeout(retry);
+  if(document.hidden){  // no open connection for a page nobody sees; coming back connects again
+    live?.close(); live = null; away ||= Date.now();
+    return;
+  }
+  if(live && live.readyState !== EventSource.CLOSED) return;
+  live = new EventSource('/api/events');
+  live.onmessage = ({data}) => {
+    const {mark, jobs} = JSON.parse(data);
+    retryIn = 5000;
+    told = mark;
+    jobs.forEach(job => follow(job, false));
+    tellNews(); awaitNews();
+    // After a while away the tab reads again in any case: the watch calendar also changes outside this app.
+    if(told !== showing || away && Date.now() - away > 60000) refresh();
+    away = 0;
+  };
+  // A dropped connection comes back by itself; after a refusal the browser gives up, so it is asked again, ever less often.
+  live.onerror = () => { if(live?.readyState === EventSource.CLOSED){ retry = setTimeout(listen, retryIn); retryIn *= 3 } };
+}
+document.addEventListener('visibilitychange', listen);
+addEventListener('online', listen);
 
 // ---------- Today ----------
 // The words for each get-started step; which steps exist, their order and the next one come from the server.
@@ -814,6 +921,6 @@ async function leaveSettings(){
 }
 on('btn-save-settings', saveSettings);
 
-refreshSetup().catch(fail).finally(() => show(tabInAddress()));
-api('/jobs').then(running => running.forEach(follow)).catch(fail);
+refreshSetup().catch(fail).finally(() => show(tabInAddress())).finally(listen);
+api('/jobs').then(running => running.forEach(job => follow(job))).catch(fail);
 if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});

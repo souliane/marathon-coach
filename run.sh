@@ -3,4 +3,4 @@
 cd "$(dirname "$0")"
 [ -d .venv ] || python3.15 -m venv .venv
 . .venv/bin/activate && pip install -q -r requirements.txt
-exec uvicorn app.main:app --host "${HOST:-127.0.0.1}" --port "${PORT:-8000}"
+exec uvicorn app.main:app --host "${HOST:-127.0.0.1}" --port "${PORT:-8000}" --timeout-graceful-shutdown 3

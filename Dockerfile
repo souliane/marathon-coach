@@ -15,4 +15,4 @@ ENV COACH_DB=/srv/coach/data/coach.db
 # The proxy in front reaches the container through Docker, which uses these addresses; only from there is X-Forwarded-For believed.
 ENV FORWARDED_ALLOW_IPS=127.0.0.1,172.16.0.0/12
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-graceful-shutdown", "3"]

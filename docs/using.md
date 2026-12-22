@@ -75,8 +75,8 @@ importing and restoring all show the same preview (create, replace, delete, what
 Daily check 06:30 and weekly plan Monday 06:00 run automatically (times in Settings).
 A coach run (proposing, the daily check, a question, answering and proposing again) takes 1 to 3 minutes, longer than a
 connection through a proxy stays open. So it runs in the background: a line under the button says what the coach is
-doing, that it takes 1 to 3 minutes and that you can leave the page, and the page checks every
-few seconds, also after a reload (`GET /api/jobs` lists the runs going, `GET /api/jobs/{id}` gives one run's state and
+doing, that it takes 1 to 3 minutes and that you can leave the page, and the page shows the result when it is
+there, also after a reload (`GET /api/jobs` lists the runs going, `GET /api/jobs/{id}` gives one run's state and
 result or error). A second click on the same action, for the same plan and with the same text, while it runs joins that run. Anything else
 of the same kind is refused with 409 until the first is done: answering a plan while a new plan is being made, different
 answers sent from a second tab, or a second question while the coach is still answering the first. A scheduled run is skipped while a run of its kind is going. A dropped connection
@@ -84,6 +84,18 @@ while the page waits is retried. Every run that fails, started by you or by the 
 which you can dismiss, so a failure is seen even when no page was open. The notice keeps the kind of run and the cause,
 and its sentence is written when shown. A failure of a scheduled run says when the schedule tries again ("It will try again tomorrow at 06:30", worked out from when it failed, and left out once that run is past or when the schedule day cannot be read), and every notice offers the retry that fits: *Fetch now*, *Check again* or *Open Plan*, or *Open Settings* when that needs a missing connection. A later success of the same kind clears it, and a successful fetch clears a
 failure that came from fetching from the same source (watch or calendar).
+
+## Open pages update by themselves
+
+What changes elsewhere (the automatic check, a plan approved on another device, a new day) shows on an open page within a
+second, without a reload. The page keeps one connection open (`GET /api/events`, server-sent events), which only says
+*that* something changed and which coach runs are going. The open tab then reads again what it shows, and is drawn again
+only when that is different.
+
+It never draws over what you are doing: with text typed into a plan, a day unticked, unsaved settings or an open dialog,
+it waits until you have sent or undone that, and says that something new is there. A page in the background closes its
+connection and catches up when you come back to it. What you change directly in intervals.icu or Garmin Connect shows when
+you open the Watch tab, or come back to it after more than a minute.
 
 ## Page files
 
