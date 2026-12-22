@@ -5,7 +5,7 @@ How the coach reads and writes the workouts on your watch, the export format and
 "On the watch" means the planned workouts (category `WORKOUT`) in your intervals.icu calendar, from today to 200 days
 ahead; intervals.icu passes them on to Garmin Connect. From there some workouts
 reach the watch by themselves with a sync; others have to be sent by hand: in the Garmin Connect app, *Training & Planning → Workouts*,
-choose the workout, *Send to Device*. Notes, races and past days are never read or written. Workouts the coach
+choose the workout, *Send to Device* (it may be just a symbol). Notes, races and past days are never read or written. Workouts the coach
 made have an external id starting with `coach-`; everything else counts as yours.
 
 Every write goes through a preview. The preview lists one action per workout: `create`, `replace` (with the changed

@@ -64,7 +64,7 @@ When the coach runs, Claude gets:
   Calendar, a new plan moved it to another time in Google Calendar and left no duplicate in intervals.icu, and the coach planned
   around an appointment it had read in Google Calendar.
 - In that trial the workout did not go from Garmin Connect to the watch by itself: it has to be sent by hand. Garmin's manual says
-  how: in the Garmin Connect app, *Training & Planning → Workouts*, choose the workout, *Send to Device*. For some people it goes by
+  how: in the Garmin Connect app, *Training & Planning → Workouts*, choose the workout, *Send to Device* (it may be just a symbol). For some people it goes by
   itself. Not confirmed yet: that a workout then shows on the watch.
 - Not tried there yet: a run with its heart-rate zones, removing a workout, an import and a restore. These follow the public API
   documentation and are tested against a stand-in. Try one workout first, and check it on the watch.

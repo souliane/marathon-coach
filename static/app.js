@@ -1,7 +1,7 @@
 import acUi from '/ac-ui/ac-ui.js';
 
 const $ = id => document.getElementById(id);
-// The one way the page reports a result: a tap closes it, an error closes by itself after 10 s unless hovered or focused,
+// The one way the page reports a result: a tap closes it, an error closes by itself after 10 s (a long message later) unless hovered or focused,
 // the same message again is counted instead of stacked, and at most two show at once.
 const TOAST_MS = {danger: 10000, warn: 8000, ok: 5000};
 const READ_MS = 70;  // for each character: a longer message stays until it can be read
@@ -537,7 +537,7 @@ function errorNotice(e){
 
 // ---------- Plan ----------
 const STATUS = {pending: 'Waiting for your OK', approved: 'Approved', rejected: 'Declined', superseded: 'Replaced'};
-const SENT = '✓ Sent to intervals.icu, which passes it on to Garmin Connect. Sync your watch there. If a workout is missing on the watch, open Training & Planning → Workouts in the Garmin Connect app, choose it and tap Send to Device.';
+const SENT = '✓ Sent to intervals.icu, which passes it on to Garmin Connect. Sync your watch there. If a workout is missing on the watch, open Training & Planning → Workouts in the Garmin Connect app, choose it and tap Send to Device (it may be just a symbol).';
 const recent = iso => Date.now() - Date.parse(iso) < 864e5;
 // The days the server says the plan covers (the ones approving replaces), plus any workout outside them.
 function planDays(p){
@@ -695,7 +695,7 @@ async function approve(p, declined, answers = []){
         extra: previewed => [...approveDeletes(declined.length)(previewed), ...(answers.length ? [ANSWERS_KEPT] : []), SENDS], removeOwn: id => { remove.add(id); return ask() }})
     : await send(preview.connected && preview.hash);
   if(!r) return;
-  notify([r.watch && r.watch_written && `Sent ${plural(r.watch_written)} to intervals.icu for Garmin Connect. Not on the watch after a sync? Send it from the Garmin Connect app.`,
+  notify([r.watch && r.watch_written && `Sent ${plural(r.watch_written)} to intervals.icu for Garmin Connect. Not on the watch after a sync? Send from the Garmin Connect app.`,
     r.calendar && r.pushed && `Sent ${plural(r.pushed)} to Google Calendar.`,
     r.retired && `Removed ${r.retired} replaced workout${r.retired > 1 ? 's' : ''}.`,
     r.removed_own.length && `Removed ${r.removed_own.map(name => `${name} (yours)`).join(', ')} from the watch.`,
