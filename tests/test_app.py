@@ -73,6 +73,27 @@ def test_bad_workouts_dropped(client):
     assert clean == [] and len(warn) >= 2
 
 
+@pytest.mark.parametrize(
+    ("odd", "reason"),
+    [({"notes": ["warm up", "run"]}, "name and notes must be text"), ({"name": 5}, "name and notes must be text"),
+     ({"blocks": [{"repeat": "3-4", "steps": [{"km": 1, "zone": 2}]}]}, "it is not in the form the app needs"),
+     ({"blocks": [{"repeat": 500, "steps": [{"km": 1, "zone": 2}]}]}, "a block repeats 1 to 99 times"),
+     ({"blocks": [{"steps": [{"label": 5, "km": 1, "zone": 2}]}]}, "a label must be text"),
+     ({"blocks": ["10 km easy"]}, "it is not in the form the app needs")])
+def test_a_workout_that_cannot_be_written_is_dropped(client, odd, reason):
+    good = {"date": day(1), "name": "Easy", "blocks": [{"steps": [{"km": 5, "zone": 2}]}]}
+    clean, warnings = coach.validate_workouts([good | odd, "a run", json.loads(json.dumps(good))], 30)
+    assert [w["name"] for w in clean] == ["Easy"]
+    assert warnings[0] == f"Dropped a workout the coach proposed ({odd.get('name', 'Easy')}): {reason}"
+    assert warnings[1].startswith("Dropped a workout the coach proposed (?): ") and len(warnings) == 2
+
+
+@pytest.mark.parametrize("length", [{"minutes": -5}, {"minutes": float("nan")}, {"minutes": 241}, {"km": -1}, {"km": float("inf")}])
+def test_a_step_without_a_real_length_is_dropped_with_its_workout(client, length):
+    clean, warnings = coach.validate_workouts([{"date": day(1), "name": "Odd", "blocks": [{"steps": [length | {"zone": 2}]}]}], 30)
+    assert clean == [] and warnings == ["Dropped a workout the coach proposed (Odd): a step lasts up to 240 minutes or 50 km"]
+
+
 def test_daily_and_ask_and_feedback(client):
     main.llm_factory = lambda s: (lambda sys, user: '```json\n{"verdict":"soften","message":"HRV low","rationale":"x"}\n```'
                                   if "readiness" in user else "Drink water.")
@@ -880,6 +901,7 @@ Each step has EITHER "minutes" OR "km", and "zone" is a Garmin heart-rate zone 1
 "start" is the local start time: pick a free slot from the CALENDAR section, avoiding meetings and travel.
 Easy runs are a single zone-2 step. "sport" is one of: Run, Ride, Swim, WeightTraining, Yoga, Workout (use Workout for cross-trainer;
 for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").
+"notes" is plain sentences, never a list. "label" is one or two words without numbers.
 Rest days are simply omitted. Keep to the athlete's available days.
 
 REVISE YOUR CURRENT PLAN (pending, not approved yet):
@@ -1176,6 +1198,7 @@ Each step has EITHER "minutes" OR "km", and "zone" is a Garmin heart-rate zone 1
 "start" is the local start time: pick a free slot from the CALENDAR section, avoiding meetings and travel.
 Easy runs are a single zone-2 step. "sport" is one of: Run, Ride, Swim, WeightTraining, Yoga, Workout (use Workout for cross-trainer;
 for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").
+"notes" is plain sentences, never a list. "label" is one or two words without numbers.
 Rest days are simply omitted. Keep to the athlete's available days.
 
 REVISE YOUR CURRENT PLAN (pending, not approved yet):
@@ -1483,7 +1506,8 @@ A workout object looks like:
 Each step has EITHER "minutes" OR "km", and "zone" is a Garmin heart-rate zone 1-5 (map the athlete's own zones onto these as the profile says).
 "start" is the local start time: pick a free slot from the CALENDAR section, avoiding meetings and travel.
 Easy runs are a single zone-2 step. "sport" is one of: Run, Ride, Swim, WeightTraining, Yoga, Workout (use Workout for cross-trainer;
-for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").\
+for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").
+"notes" is plain sentences, never a list. "label" is one or two words without numbers.\
 """,
             }
         ]

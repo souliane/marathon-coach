@@ -12,7 +12,7 @@ import pytest
 from inline_snapshot import Is, snapshot
 
 from app import coach, db, gcal, main
-from app.intervals import Intervals, IntervalsError, external_id, to_event
+from app.intervals import Intervals, IntervalsError, external_id, render_workout, to_event
 from support import API_KEY, NOW, UNREACHABLE, claude_answers, coach_job, day, facts_reply, plan_reply, readable, reply, upload
 
 RUN = {
@@ -90,6 +90,7 @@ Each step has EITHER "minutes" OR "km", and "zone" is a Garmin heart-rate zone 1
 "start" is the local start time: pick a free slot from the CALENDAR section, avoiding meetings and travel.
 Easy runs are a single zone-2 step. "sport" is one of: Run, Ride, Swim, WeightTraining, Yoga, Workout (use Workout for cross-trainer;
 for strength/yoga use one step with the duration in minutes, zone 1, and put the content in "notes").
+"notes" is plain sentences, never a list. "label" is one or two words without numbers.
 Rest days are simply omitted. Keep to the athlete's available days.\
 """,
                         }
@@ -321,7 +322,7 @@ Strong up, easy back down.
 
 6x
 - Hard 0.4km Z4 HR
-- 2.5m Z1 HR
+- 2m30s Z1 HR
 """,
                         "external_id": "coach-2027-01-05-Run",
                     }
@@ -349,6 +350,105 @@ def test_an_intervals_failure_keeps_the_raw_answer_for_the_log(client, intervals
         intervals.events("2027-01-01", "2027-07-20")
     assert str(failed.value) == says
     assert outside.sent == snapshot(["GET intervals.icu/api/v1/athlete/i42/events?oldest=2027-01-01&newest=2027-07-20"])
+
+
+@pytest.mark.parametrize(
+    ("minutes", "written"),
+    [(45, "45m"), (2.5, "2m30s"), (0.5, "30s"), (90, "90m"), (1.33, "1m20s"), (0.001, "1s")],
+)
+def test_a_step_is_written_in_whole_minutes_and_seconds(minutes, written):
+    assert render_workout({"blocks": [{"steps": [{"minutes": minutes, "zone": 2}]}]}) == f"- {written} Z2 HR\n"
+
+
+@pytest.mark.parametrize(
+    ("notes", "written"),
+    [
+        ("-Easy 10m", "• Easy 10m"),
+        ("-(10m) easy", "• (10m) easy"),
+        ("-- 10m easy", "• 10m easy"),
+        ("Core:\r- 10m plank\u2028- 5m rest", "Core:\n• 10m plank\n• 5m rest"),
+        ("-10m easy", "−10m easy"),
+        ("-5°C heute, +5 Schläge sind normal", "−5°C heute, +5 Schläge sind normal"),
+        ("+5 Schläge\n*10 min easy*\n---\nEnde", "+5 Schläge\n*10 min easy*\n---\nEnde"),
+        ("3x pro Seite, 3x par semaine", "3 × pro Seite, 3 × par semaine"),
+        ("Zone 2 X-Trainer, 10xig", "Zone 2 X-Trainer, 10xig"),
+        ("3x-10 reps, 2x-wöchentlich", "3 ×-10 reps, 2 ×-wöchentlich"),
+        ("Hügel 5x\n10 min auslaufen", "Hügel 5 ×\n10 min auslaufen"),
+        ("Allure 4:30-4:45, 10-15 % de moins", "Allure 4:30-4:45, 10-15 % de moins"),
+    ],
+)
+def test_notes_stay_text_in_every_language(notes, written):
+    assert render_workout({"notes": notes, "blocks": []}) == written + "\n"
+
+
+@pytest.mark.parametrize(
+    ("label", "written"),
+    [
+        ("6 Hügel", "Hügel"),
+        ("3 Sätze", "Sätze"),
+        ("400 mètres", "mètres"),
+        ("3 séries", "séries"),
+        ("Échauffement 10 min", "Échauffement"),
+        ("VO2max", "VO₂max"),
+        ("vo2 max 3min", "VO₂ max"),
+        ("5k pace", "pace"),
+        ("Tempo 4:30/km", "Tempo"),
+        ("2x10m Z4", ""),
+        ("5-km-Tempo", "Tempo"),
+        ("10km-Tempo", "Tempo"),
+        ("400-m-Intervalle", "Intervalle"),
+        ("20-min-Block", "Block"),
+        ("Easy (5 min jog)", "Easy jog"),
+        ("Cool-down", "Cool-down"),
+        ("À l'aise", "À l'aise"),
+        ("vVO2max", "vVO₂max"),
+    ],
+)
+def test_a_label_keeps_its_words_and_loses_its_numbers(label, written):
+    text = render_workout({"blocks": [{"steps": [{"label": label, "km": 1, "zone": 4}]}]})
+    assert text == f"- {written} 1km Z4 HR\n".replace("-  ", "- ")
+
+
+def test_notes_and_labels_never_become_steps(intervals, outside):
+    """intervals.icu makes a step of each "- " line and a repeat of "5x", wherever they stand."""
+    notes = "Warm up well, then 6x2 min uphill.\n- 10m core\n  - 3x plank\n* breathe\nLast set 5x\nKeep 10-15 beats in reserve, well-rested or not."
+    labels = ["Hard 5m", "Uphill 400 m", "Zone 2 easy", "3x strides", "Fast\n- 20m extra", "33^now", "", None, "Cool-down"]
+    blocks = [{"repeat": 1, "steps": [{"label": label, "km": 1, "zone": 4} for label in labels]}]
+    intervals.push_events([to_event(RUN | {"notes": notes, "blocks": blocks}, 1)])
+    assert outside.sent == snapshot(
+        [
+            (
+                "POST intervals.icu/api/v1/athlete/i42/events/bulk?upsert=true",
+                [
+                    {
+                        "category": "WORKOUT",
+                        "start_date_local": "2027-01-05T00:00:00",
+                        "type": "Run",
+                        "name": "Hills",
+                        "description": """\
+Warm up well, then 6 × 2 min uphill.
+• 10m core
+  • 3 × plank
+* breathe
+Last set 5 ×
+Keep 10-15 beats in reserve, well-rested or not.
+
+- Hard 1km Z4 HR
+- Uphill 1km Z4 HR
+- Zone easy 1km Z4 HR
+- strides 1km Z4 HR
+- Fast extra 1km Z4 HR
+- 1km Z4 HR
+- 1km Z4 HR
+- 1km Z4 HR
+- Cool-down 1km Z4 HR
+""",
+                        "external_id": "coach-2027-01-05-Run",
+                    }
+                ],
+            )
+        ]
+    )
 
 
 # --- Google Calendar -------------------------------------------------------------
@@ -543,7 +643,9 @@ def test_a_calendar_failure_keeps_the_raw_answer_for_the_log(client, calendar, o
     )
 
 
-def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outside):
+@pytest.fixture
+def google_key(client):
+    """A service account key as Google gives it, but signing in at another address."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -566,6 +668,9 @@ def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outs
         }
     )
     main.gcal_factory = main._gcal
+
+
+def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outside, google_key):
     assert client.post("/api/sync").json() == snapshot({"activities": 1, "wellness": 1, "calendar": 2})
     assert [r for r in outside.sent if "google" in str(r)] == snapshot(
         [
@@ -589,6 +694,64 @@ def test_the_calendar_signs_in_at_google_whatever_the_key_file_says(client, outs
         ]
     )
     assert outside.headers[-1] == snapshot({"authorization": "Bearer made-up-google-token"})
+
+
+@pytest.mark.parametrize(
+    ("answer", "tries", "shown", "logged"),
+    [
+        (
+            reply(400, {"error": "invalid_grant", "error_description": "Invalid JWT Signature."}),
+            1,
+            snapshot((502, {"detail": "Google Calendar refused the service account. Check it in Settings → Google Calendar."})),
+            "Invalid JWT Signature.",
+        ),
+        (
+            reply(401, {"error": "invalid_client"}),
+            1,
+            snapshot((502, {"detail": "Google Calendar refused the service account. Check it in Settings → Google Calendar."})),
+            "invalid_client",
+        ),
+        (UNREACHABLE, 1, snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})), "Connection refused"),
+        (
+            reply(503, {"error": "backend_error"}),
+            3,
+            snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})),
+            "backend_error",
+        ),
+        (
+            httpx.Response(200, text="<html>Sign in to this network</html>"),
+            1,
+            snapshot((502, {"detail": "Google Calendar did not answer. Try again in a few minutes."})),
+            "no readable answer",
+        ),
+    ],
+    ids=["deleted-key", "unknown-account", "unreachable", "down", "another-page"],
+)
+def test_a_failed_google_sign_in_is_said_plainly_and_logged_raw(client, monkeypatch, outside, google_key, caplog, answer, tries, shown, logged):
+    monkeypatch.setattr("google.auth._exponential_backoff.time.sleep", lambda seconds: None)
+    outside.services["oauth2.googleapis.com"].instead["POST token"] = answer
+    r = client.post("/api/sync")
+    assert (r.status_code, r.json()) == shown and logged in caplog.text
+    signed_in, *again = [r for r in outside.sent if "oauth2" in r[0]]
+    assert again == [signed_in] * (tries - 1)
+    assert signed_in == snapshot(
+        (
+            "POST oauth2.googleapis.com/token",
+            {
+                "assertion": [
+                    {"typ": "JWT", "alg": "RS256"},
+                    {
+                        "iat": 1797872400,
+                        "exp": 1797876000,
+                        "iss": "coach@example.invalid",
+                        "aud": "https://oauth2.googleapis.com/token",
+                        "scope": "https://www.googleapis.com/auth/calendar",
+                    },
+                ],
+                "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            },
+        )
+    )
 
 
 # --- Claude, with an API key -------------------------------------------------------

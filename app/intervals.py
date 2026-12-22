@@ -3,6 +3,8 @@
 API: https://intervals.icu/api/v1 with HTTP Basic auth (user "API_KEY", password = your key).
 Endpoint shapes follow the public intervals.icu API docs; verify against your account on first use.
 """
+import re
+
 import httpx
 
 BASE = "https://intervals.icu/api/v1"
@@ -56,11 +58,37 @@ class Intervals:
 ZONE_LABEL = {1: "Z1", 2: "Z2", 3: "Z3", 4: "Z4", 5: "Z5"}
 
 
+def _duration(minutes):
+    """2.5 -> "2m30s": intervals.icu documents whole minutes and seconds, not decimals, and "m" is minutes there."""
+    whole, seconds = divmod(max(1, round(minutes * 60)), 60)
+    return (f"{whole}m" if whole else "") + (f"{seconds}s" if seconds else "")
+
+
+def _plain_notes(text):
+    """intervals.icu reads a line that starts with "-" as a step and "5x" as a repeat: written so that they stay text."""
+    text = "\n".join(text.strip().splitlines())
+    text = re.sub(r"(?m)^(\s*)-(?=\d)", "\\1\u2212", text)  # "-5°C" keeps its minus, as a minus sign
+    text = re.sub(r"(?m)^(\s*)-++[^\S\n]*+(?=\S)", r"\1• ", text)
+    text = re.sub(r"(\d)[^\S\n]*[xX][^\S\n]*(?=\d)", r"\1 × ", text)
+    return re.sub(r"(\d)(?:[xX](?!\w)|[^\S\n][xX](?![\w-]))", r"\1 ×", text)  # not the X of "Zone 2 X-Trainer"
+
+
+UNIT = r"(?:h|min|minutes?|m|sec|seconds?|s|km|k|mtr|meters?|metres?|mi|miles?|x|%|bpm)"
+
+
+def _cue(label):
+    """The words before a step's length. A number there would be read as the length, so only the words without one stay."""
+    label = re.sub(r"(?i)VO2", "VO₂", label or "")  # not a digit that starts a length
+    words = re.sub(rf"(?i)(?<!\w)\d[\d.,:]*(?:[\s-]*{UNIT})?(?:/{UNIT})?(?![^\W\d_])", " ", label)
+    words = (w.strip("-–/.,:;()") for w in words.split())
+    return " ".join(w for w in words if re.search(r"[^\W\d_]", w) and not re.search(r"[\d^<>]", w))
+
+
 def render_workout(workout):
     """Render our structured workout into intervals.icu workout text (heart-rate zones)."""
     lines = []
     if workout.get("notes"):
-        lines.append(workout["notes"].strip())
+        lines.append(_plain_notes(workout["notes"]))
         lines.append("")
     for block in workout.get("blocks", []):
         reps = int(block.get("repeat") or 1)
@@ -68,10 +96,10 @@ def render_workout(workout):
             lines.append(f"{reps}x")
         for st in block["steps"]:
             if st.get("minutes"):
-                dur = f"{st['minutes']:g}m"
+                dur = _duration(st["minutes"])
             else:
                 dur = f"{st['km']:g}km"
-            label = (st.get("label") or "").strip()
+            label = _cue(st.get("label"))
             zone = ZONE_LABEL[int(st["zone"])]
             lines.append(f"- {label + ' ' if label else ''}{dur} {zone} HR")
         lines.append("")
