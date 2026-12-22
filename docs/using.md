@@ -33,7 +33,7 @@ Errors say what to do in plain words: every failure shown passes through `errors
 the athlete get through ("intervals.icu did not answer. Try again in a few minutes.", "The coach's answer came back garbled.
 Try again.", "The coach could not answer just now. Try again in a few minutes.", and a neutral sentence for anything else);
 the technical detail goes to the server log. Results show as toasts through one helper (`notify` in `app.js`): a tap closes one, an error closes by
-itself after 10 seconds unless hovered or focused, a repeated message is counted, at most two show, and on a phone they
+itself after 10 seconds (a long message later) unless hovered or focused, a repeated message is counted, at most two show, and on a phone they
 sit under the header. A refusal of what you typed (an empty feedback, an empty upload, no import file) shows under the field.
 
 ## Plans
@@ -69,6 +69,7 @@ One Save button, fixed at the bottom of the screen, saves the whole page, and le
 
 The Watch tab shows what is on the watch, the backups (with what changed between them) and export and import; approving,
 importing and restoring all show the same preview (create, replace, delete, what stays) before anything is written.
+A workout may still have to be sent from Garmin Connect to the watch by hand ([how](watch.md)).
 
 ## Scheduled and background runs
 

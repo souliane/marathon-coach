@@ -1,6 +1,6 @@
 # Marathon Coach
 
-A small web app that plans your running training with an AI coach (Claude). It reads your runs from Garmin and the training facts in your own documents, proposes a week of workouts, and sends the ones you approve to your Garmin watch and, if you want, to Google Calendar. It works on a phone and installs on its home screen like an app.
+A small web app that plans your running training with an AI coach (Claude). It reads your runs from Garmin and the training facts in your own documents, proposes a week of workouts, and sends the ones you approve to Garmin Connect, for your Garmin watch, and, if you want, to Google Calendar. It works on a phone and installs on its home screen like an app.
 
 It is for one runner with a Garmin watch who can run a small web app: one athlete, one password, your own server or computer, your own Claude access. It plans toward one half marathon and one marathon. The coach proposes, and you decide.
 
@@ -15,7 +15,7 @@ You need a free [intervals.icu](https://intervals.icu) account linked to Garmin,
 ```
 Garmin watch → Garmin Connect → intervals.icu ─┐
 Google Calendar (read) ────────────────────────┼→ app + your Library → Claude coach → proposal → YOU approve
-Library (plans, lab tests, books, photos) ─────┘                                         ├→ intervals.icu → Garmin watch
+Library (plans, lab tests, books, photos) ─────┘                                         ├→ intervals.icu → Garmin Connect → Garmin watch
                                                                                           └→ Google Calendar
 ```
 
@@ -63,7 +63,10 @@ When the coach runs, Claude gets:
 - Tried once with real accounts, in December 2026: a strength workout went through intervals.icu to Garmin Connect and into Google
   Calendar, a new plan moved it to another time in Google Calendar and left no duplicate in intervals.icu, and the coach planned
   around an appointment it had read in Google Calendar.
-- Not confirmed yet: that a workout shows on the watch itself. Not tried there yet: a run with its heart-rate zones, removing a workout, an import and a restore. These follow the public API
+- In that trial the workout did not go from Garmin Connect to the watch by itself: it has to be sent by hand. Garmin's manual says
+  how: in the Garmin Connect app, *Training & Planning → Workouts*, choose the workout, *Send to Device* (it may be just a symbol). For some people it goes by
+  itself. Not confirmed yet: that a workout then shows on the watch.
+- Not tried there yet: a run with its heart-rate zones, removing a workout, an import and a restore. These follow the public API
   documentation and are tested against a stand-in. Try one workout first, and check it on the watch.
 - Everything is stored in `data/coach.db` (API keys and your answers to the coach included, plain text): protect the server.
 - While an upload is read, files over 1 MB are spooled to `/tmp` and Claude Code runs with a temporary home under `/tmp`;

@@ -108,8 +108,13 @@ def the_schedule_makes_a_plan():
     threading.Thread(target=main.job_weekly, daemon=True).start()
 
 
+@app.get("/test/empty-watch")
+def nothing_on_the_watch():
+    watch.calendar.clear()
+
+
 # Before the app's own last route, which answers every other address with a page file.
-app.router.routes[:0] = [app.router.routes.pop(), app.router.routes.pop()]
+app.router.routes[:0] = [app.router.routes.pop() for _ in range(3)]
 
 if db.get_settings()["intervals_api_key"] != MADE_UP:
     tables = [row["name"] for row in db.rows("SELECT name FROM sqlite_master WHERE type = 'table'")]
