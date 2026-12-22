@@ -69,6 +69,7 @@ def test_a_tab_opened_during_a_failed_read_is_drawn_later(server, plan):
 
 
 def test_zones_changed_elsewhere_reach_the_plan(server, plan):
+    server.elsewhere.put("/settings", json={"zones": ""}).raise_for_status()
     expect(plan.locator("#proposals-out .day-row").first).not_to_contain_text("bpm")
     server.elsewhere.put("/settings", json={"zones": "easy 120-140, hard 155-170"}).raise_for_status()
     expect(plan.locator("#proposals-out")).to_contain_text("120–140 bpm")
@@ -175,11 +176,10 @@ def test_open_facts_and_the_focus_stay(server, opened):
 
 
 def test_the_facts_of_a_deleted_document_are_gone(server, opened):
+    for document in server.elsewhere.get("/docs").json():  # what the tests before this one left
+        server.elsewhere.delete(f"/docs/{document['id']}").raise_for_status()
     page = opened("library")
     cards = page.locator("#documents-out")
-    while page.get_by_role("button", name="Delete").count():  # what the tests before this one left
-        server.elsewhere.delete(f"/docs/{server.elsewhere.get('/docs').json()[0]['id']}").raise_for_status()
-        page.wait_for_timeout(700)
     for name in ("Old book", "New book"):
         server.elsewhere.post("/docs", data={"kind": "book", "name": name, "text": "Easy runs stay below 140 beats."}).raise_for_status()
         expect(cards).to_contain_text(name)

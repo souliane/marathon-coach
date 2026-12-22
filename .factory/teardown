@@ -5,11 +5,12 @@ set -euo pipefail
 cd -P "$(dirname "$0")/.."
 
 running() {
-	local process program
+	local process program venv
 	for process in /proc/[0-9]*; do
 		[ "$process/cwd" -ef . ] || continue
 		{ IFS= read -r -d '' program < "$process/cmdline"; } 2> /dev/null || continue
-		case $program in .venv/bin/python* | */.venv/bin/python*) echo "${process#/proc/}" ;; esac
+		venv=${program%/bin/python*}
+		if [[ $venv != "$program" && ($venv == .venv || $venv == "$PWD/.venv" || $venv -ef .venv) ]]; then echo "${process#/proc/}"; fi
 	done
 }
 stop() { running | xargs --no-run-if-empty kill "$1" 2> /dev/null || true; }
