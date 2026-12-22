@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer run replaces an older one on a pull request; a run going on main is never cut short.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # uv's own Python, not whatever the machine has.
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      # The image's Python and its wheels-only install, so a pin without a 3.15 wheel fails here too.
+      - run: uv venv --clear --python 3.15
+      - run: "uv pip install --only-binary :all: -r requirements.txt"
+      - run: uv run --no-project python -m pytest -q

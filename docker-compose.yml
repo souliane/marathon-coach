@@ -1,0 +1,16 @@
+services:
+  coach:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8000:8000"   # loopback only: the world reaches it solely through the Tailscale Funnel
+    volumes:
+      - ./data:/srv/coach/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    pids_limit: 200

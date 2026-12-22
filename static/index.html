@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Marathon Coach</title>
+<link rel="stylesheet" href="/ac-ui/ac-ui.css">
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/ac-ui/ac-ui.js"></script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="ac-skip" href="#main">Skip to content</a>
+<header class="ac-top">
+  <div class="ac-top-inner">
+    <a class="ac-brand" href="/">Marathon Coach</a>
+    <div class="ac-top-end"></div>
+  </div>
+</header>
+<main id="main" class="ac-main" tabindex="-1">
+<div class="tabs tabs-border ac-tabs" role="radiogroup" aria-label="Sections">
+
+<input type="radio" name="tab" class="tab" aria-label="Today" checked><div class="tab-content ac-tab-panel" id="today">
+<header class="ac-page-head">
+  <div class="ac-page-head-text"><h1>Today</h1></div>
+</header>
+<div class="grid gap-2 mb-4" id="errors-out"></div>
+<div class="mb-4" id="next-step-out"></div>
+<section class="ac-section max-w-3xl" id="get-started" aria-labelledby="get-started-title" hidden>
+  <h2 class="ac-section-title" id="get-started-title">Get started</h2>
+  <ol class="grid gap-2" id="setup-out"></ol>
+</section>
+<section class="ac-section max-w-3xl" id="todays-workout" aria-labelledby="todays-workout-title">
+  <h2 class="ac-section-title" id="todays-workout-title">Today's workout</h2>
+  <div class="grid gap-2" id="today-out"></div>
+  <div class="flex flex-wrap gap-2 mt-4 items-center"><button class="btn" type="button" id="btn-daily" data-needs="ai">Ask the coach to check today</button><p class="ac-hint" data-needs="ai" hidden>Connect the coach's AI first → <a class="link" href="#settings/s-connections">Settings</a></p></div>
+  <p class="mt-2" id="wait-daily" role="status" hidden></p>
+</section>
+<section class="ac-section max-w-3xl" id="this-week" data-after-setup aria-labelledby="this-week-title">
+  <h2 class="ac-section-title" id="this-week-title">This week</h2>
+  <p class="ac-muted mb-2" id="week-total"></p>
+  <div id="week-out"></div>
+</section>
+<section class="ac-section max-w-3xl" id="races" aria-labelledby="races-title">
+  <h2 class="ac-section-title" id="races-title">Races</h2>
+  <div id="races-out"></div>
+</section>
+<section class="ac-section max-w-3xl" id="body" data-after-setup aria-labelledby="body-title">
+  <h2 class="ac-section-title" id="body-title">Your body</h2>
+  <div class="stats ac-stats" id="body-out"></div>
+</section>
+<section class="ac-section max-w-3xl" id="how-did-it-feel" data-after-setup aria-labelledby="how-did-it-feel-title">
+  <h2 class="ac-section-title" id="how-did-it-feel-title">How did it feel?</h2>
+<form id="feedback-form">
+<div class="ac-field">
+  <label class="ac-label" for="f-about">About</label>
+  <select class="select w-full" id="f-about" name="about"></select>
+</div>
+<div class="ac-field">
+  <span class="ac-label" id="f-rpe-label">Effort <span class="ac-optional">(optional)</span></span>
+  <div class="flex flex-wrap gap-1" role="radiogroup" aria-labelledby="f-rpe-label" id="f-rpe"><input class="btn" type="radio" name="rpe" value="1" aria-label="1"><input class="btn" type="radio" name="rpe" value="2" aria-label="2"><input class="btn" type="radio" name="rpe" value="3" aria-label="3"><input class="btn" type="radio" name="rpe" value="4" aria-label="4"><input class="btn" type="radio" name="rpe" value="5" aria-label="5"><input class="btn" type="radio" name="rpe" value="6" aria-label="6"><input class="btn" type="radio" name="rpe" value="7" aria-label="7"><input class="btn" type="radio" name="rpe" value="8" aria-label="8"><input class="btn" type="radio" name="rpe" value="9" aria-label="9"><input class="btn" type="radio" name="rpe" value="10" aria-label="10"></div>
+  <p class="ac-hint">1 very easy · 5 moderate · 10 all out</p>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="f-note">Notes (legs, sleep, pain, mood) <span class="ac-optional">(optional)</span></label>
+  <textarea class="textarea w-full" id="f-note" name="note" rows="3"></textarea>
+</div>
+  <button class="btn" type="button" id="btn-feedback">Save</button>
+</form>
+  <div class="mt-4" id="feedback-out"></div>
+</section>
+<section class="ac-section max-w-3xl" id="ask-the-coach" data-after-setup aria-labelledby="ask-the-coach-title">
+  <h2 class="ac-section-title" id="ask-the-coach-title">Ask the coach</h2>
+<div class="ac-field">
+  <label class="ac-label" for="f-question">Your question</label>
+  <textarea class="textarea w-full" id="f-question" name="question" rows="3" placeholder="e.g. Should I do the tempo run if my legs are heavy?"></textarea>
+</div>
+  <div class="flex flex-wrap gap-2 items-center"><button class="btn btn-primary" type="button" id="btn-ask" data-needs="ai">Ask</button><p class="ac-hint" data-needs="ai" hidden>Connect the coach's AI first → <a class="link" href="#settings/s-connections">Settings</a></p></div>
+  <p class="mt-2" id="wait-ask" role="status" hidden></p>
+  <div class="grid gap-4 mt-4" id="asked-out" aria-live="polite"></div>
+</section>
+<section class="ac-section" id="calendar" aria-labelledby="calendar-title" hidden>
+  <h2 class="ac-section-title" id="calendar-title">Calendar (next days)</h2>
+  <div id="calendar-out"></div>
+</section>
+<section class="ac-section max-w-3xl" id="recent-activities" aria-labelledby="recent-activities-title">
+  <h2 class="ac-section-title" id="recent-activities-title">Recent activities</h2>
+  <div id="activities-out"></div>
+  <div class="flex flex-wrap gap-2 mt-4 items-center"><button class="btn" type="button" id="btn-sync" data-needs="watch">Fetch latest runs</button><p class="ac-hint" data-needs="watch" hidden>Connect your watch first → <a class="link" href="#settings/s-connections">Settings</a></p></div>
+  <p class="ac-muted mt-2" id="last-sync"></p>
+</section>
+</div>
+
+<input type="radio" name="tab" class="tab" aria-label="Plan"><div class="tab-content ac-tab-panel" id="plan">
+<header class="ac-page-head">
+  <div class="ac-page-head-text"><h1>Weekly plan</h1><p class="ac-lead">Your coach's plan for the next 7 days. Nothing reaches your watch until you approve.</p></div>
+  <div class="grid gap-2">
+    <div class="flex flex-wrap gap-2 items-center"><button class="btn btn-primary" type="button" id="btn-weekly" data-needs="ai">Get a new plan for the next 7 days</button><p class="ac-hint" data-needs="ai" hidden>Connect the coach's AI first → <a class="link" href="#settings/s-connections">Settings</a></p></div>
+    <p class="ac-muted" id="weekly-replaces" hidden>This would replace the rest of this week's plan once you approve it.</p>
+    <p id="wait-weekly" role="status" hidden></p>
+  </div>
+</header>
+<div class="grid gap-4" id="proposals-out"></div>
+</div>
+
+<input type="radio" name="tab" class="tab" aria-label="Watch"><div class="tab-content ac-tab-panel" id="watch">
+<header class="ac-page-head">
+  <div class="ac-page-head-text"><h1>Watch</h1></div>
+</header>
+<section class="ac-section" id="on-the-watch" aria-labelledby="on-the-watch-title">
+  <h2 class="ac-section-title" id="on-the-watch-title">On the watch</h2>
+  <p class="ac-muted mb-4" id="watch-sync-note">The watch gets these on its next Garmin sync.</p>
+  <div id="watch-out"></div>
+</section>
+<details class="ac-group max-w-3xl" id="watch-tools"><summary class="ac-group-head"><span class="ac-group-title">Backups and files</span></summary><div class="ac-group-body">
+<section class="ac-section" id="watch-backups" aria-labelledby="watch-backups-title">
+  <h2 class="ac-section-title" id="watch-backups-title">Backups</h2>
+  <p class="ac-muted mb-4">Taken automatically before anything is written. Kept 7 days.</p>
+  <div class="grid gap-4" id="backups-out"></div>
+</section>
+<section class="ac-section" id="watch-files" aria-labelledby="watch-files-title">
+  <h2 class="ac-section-title" id="watch-files-title">Export and import</h2>
+  <p class="mb-4"><a class="link" href="/api/watch/export">Download the watch calendar</a></p>
+<form id="import-form">
+<div class="ac-field">
+  <label class="ac-label" for="f-import">Import an export file</label>
+  <input class="file-input w-full" type="file" id="f-import" name="file" accept=".json,application/json" aria-describedby="f-import-hint">
+  <p class="ac-hint" id="f-import-hint">The watch becomes equal to the file. You see the changes first.</p>
+</div>
+  <button class="btn" type="button" id="btn-import">Preview import</button>
+</form>
+</section>
+</div></details>
+</div>
+
+<input type="radio" name="tab" class="tab" aria-label="Library"><div class="tab-content ac-tab-panel" id="library">
+<header class="ac-page-head">
+  <div class="ac-page-head-text"><h1>Library</h1><p class="ac-lead">Add your training plan and lab test so the coach uses your own heart-rate zones and keeps your plan's structure.</p></div>
+</header>
+<section class="ac-section max-w-3xl" id="add-document" aria-labelledby="add-document-title">
+  <h2 class="ac-section-title" id="add-document-title">Add to your library</h2>
+  <p class="ac-muted mb-4">The AI reads what you add once and keeps only the training facts, such as heart-rate zones and plan dates. Files and their text are not saved.</p>
+<form id="document-form">
+<div class="ac-field">
+  <label class="ac-label" for="f-kind">Type</label>
+  <select class="select w-full" id="f-kind" name="kind" required><option value="plan" selected>My training plan</option><option value="analysis">Lab or fitness test</option><option value="book">Book or article notes</option><option value="note">Other</option></select>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="f-name">Title <span class="ac-optional">(optional)</span></label>
+  <input class="input w-full" type="text" id="f-name" name="name" value="">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="f-text">Paste text <span class="ac-optional">(optional)</span></label>
+  <textarea class="textarea w-full" id="f-text" name="text" rows="4"></textarea>
+</div>
+<div class="ac-field ac-upload" data-ui-dropzone><label class="ac-label" for="f-files">…or upload files: photos of pages, PDFs, text (several allowed)</label><input class="file-input w-full" type="file" id="f-files" name="files" accept=".txt,.md,.pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-describedby="f-files-hint"><p class="ac-hint" id="f-files-hint">Photos, PDFs and text files are read once, then dropped. Handwritten logs in photos are read too.</p><ul class="ac-thumbs" data-ui-dropzone-preview></ul></div>
+  <button class="btn btn-primary" type="button" id="btn-add-document">Read and keep the facts</button>
+  <p class="mt-2" id="wait-library" role="status" hidden></p>
+</form>
+</section>
+<section class="ac-section max-w-3xl" id="your-documents" aria-labelledby="your-documents-title">
+  <h2 class="ac-section-title" id="your-documents-title">Kept facts</h2>
+  <div class="grid gap-4" id="documents-out"></div>
+</section>
+</div>
+
+<input type="radio" name="tab" class="tab" aria-label="Settings"><div class="tab-content ac-tab-panel" id="settings">
+<header class="ac-page-head">
+  <div class="ac-page-head-text"><h1>Settings</h1></div>
+</header>
+<div class="ac-all-optional" id="settings-fields">
+<p class="ac-hint ac-all-optional-note">Fill in what you know: every field can stay empty except the time zone, the times under Advanced and the default workout start time under Google Calendar. The Save button at the bottom of the screen saves the whole page.</p>
+<div class="grid gap-x-6 items-start lg:grid-cols-2">
+<section class="ac-section" id="s-goals" aria-labelledby="s-goals-title">
+  <h2 class="ac-section-title" id="s-goals-title">Your races</h2>
+<div class="ac-field">
+  <label class="ac-label" for="s-half_name">Half marathon: race name</label>
+  <input class="input w-full" type="text" id="s-half_name" name="half_name" value="" autocomplete="on">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-half_date">Half marathon: date</label>
+  <input class="input w-full" type="date" id="s-half_date" name="half_date" value="">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-half_goal">Half marathon: goal time</label>
+  <input class="input w-full" type="text" id="s-half_goal" name="half_goal" value="" placeholder="e.g. 2:00:00" autocomplete="on">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-marathon_name">Marathon: race name</label>
+  <input class="input w-full" type="text" id="s-marathon_name" name="marathon_name" value="" autocomplete="on">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-marathon_date">Marathon: date</label>
+  <input class="input w-full" type="date" id="s-marathon_date" name="marathon_date" value="">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-marathon_goal">Marathon: goal time</label>
+  <input class="input w-full" type="text" id="s-marathon_goal" name="marathon_goal" value="" placeholder="e.g. 4:00:00" autocomplete="on">
+</div>
+</section>
+<section class="ac-section" id="s-you" aria-labelledby="s-you-title">
+  <h2 class="ac-section-title" id="s-you-title">You</h2>
+<div class="ac-field">
+  <label class="ac-label" for="s-weekly_km">Current weekly km</label>
+  <input class="input w-full" type="number" id="s-weekly_km" name="weekly_km" value="" min="0" max="300" step="any" inputmode="decimal">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-recent_results">Recent race results / paces</label>
+  <textarea class="textarea w-full" id="s-recent_results" name="recent_results" rows="3"></textarea>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-max_hr">Max heart rate</label>
+  <input class="input w-full" type="number" id="s-max_hr" name="max_hr" value="" min="100" max="230" step="1" inputmode="numeric">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-zones">Heart-rate zones (e.g. lab test: easy &lt;143, steady 144-157, tempo 158-170, hard 171-190)</label>
+  <textarea class="textarea w-full" id="s-zones" name="zones" rows="3"></textarea>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-available_days">Days you can train (e.g. Tue Thu Sat Sun)</label>
+  <input class="input w-full" type="text" id="s-available_days" name="available_days" value="" autocomplete="on">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-injuries">Injuries / limitations</label>
+  <textarea class="textarea w-full" id="s-injuries" name="injuries" rows="3"></textarea>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-notes">Anything else the coach should know</label>
+  <textarea class="textarea w-full" id="s-notes" name="notes" rows="3"></textarea>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-language">Coach language</label>
+  <input class="input w-full" type="text" id="s-language" name="language" value="" autocomplete="off" list="s-languages">
+  <datalist id="s-languages"><option value="English"></option><option value="German"></option><option value="French"></option><option value="Spanish"></option><option value="Italian"></option><option value="Dutch"></option><option value="Portuguese"></option></datalist>
+</div>
+</section>
+<section class="ac-section" id="s-connections" aria-labelledby="s-connections-title">
+  <h2 class="ac-section-title" id="s-connections-title">Connections</h2>
+<div class="ac-field">
+  <label class="ac-label" for="s-intervals_api_key">intervals.icu API key</label>
+  <input class="input w-full" type="password" id="s-intervals_api_key" name="intervals_api_key" value="" autocomplete="off">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-anthropic_api_key">Anthropic API key</label>
+  <input class="input w-full" type="password" id="s-anthropic_api_key" name="anthropic_api_key" value="" autocomplete="off">
+</div>
+</section>
+<details class="ac-group" id="s-google-calendar"><summary class="ac-group-head"><span class="ac-group-title">Google Calendar (optional)</span></summary><div class="ac-group-body">
+<p class="ac-hint">Puts your approved workouts in a Google calendar and lets the coach plan around your meetings. Most people can skip it.</p>
+<div class="ac-field">
+  <label class="ac-label" for="s-gcal_calendar_id">Calendar ID (from the calendar settings in Google Calendar)</label>
+  <input class="input w-full" type="text" id="s-gcal_calendar_id" name="gcal_calendar_id" value="" autocomplete="on">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-gcal_service_account">Service account key (paste the whole JSON file)</label>
+  <textarea class="textarea w-full" id="s-gcal_service_account" name="gcal_service_account" rows="3"></textarea>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-training_time">Default workout start time</label>
+  <input class="input w-full" type="time" id="s-training_time" name="training_time" value="">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-gcal_share_titles">Share event titles with the AI</label>
+  <select class="select w-full" id="s-gcal_share_titles" name="gcal_share_titles"><option value="no">No, only &quot;busy&quot;</option><option value="yes">Yes</option></select>
+</div>
+</div></details>
+<details class="ac-group" id="s-advanced"><summary class="ac-group-head"><span class="ac-group-title">Advanced</span></summary><div class="ac-group-body">
+<div class="ac-field">
+  <label class="ac-label" for="s-intervals_athlete_id">intervals.icu athlete ID (0 = yourself)</label>
+  <input class="input w-full" type="text" id="s-intervals_athlete_id" name="intervals_athlete_id" value="" autocomplete="on">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-model">Claude model</label>
+  <select class="select w-full" id="s-model" name="model"><option value="claude-opus-5-5">Claude Opus 5.5 (default)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (faster, cheaper)</option><option value="claude-fable-5-2">Claude Fable 5.2 (most capable, costs most)</option></select>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-timezone">Timezone</label>
+  <input class="input w-full" type="text" id="s-timezone" name="timezone" value="" autocomplete="off" list="s-timezones">
+  <datalist id="s-timezones"></datalist>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-daily_time">Daily check time</label>
+  <input class="input w-full" type="time" id="s-daily_time" name="daily_time" value="">
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-weekly_day">Weekly plan day</label>
+  <select class="select w-full" id="s-weekly_day" name="weekly_day"><option value="mon">Monday</option><option value="tue">Tuesday</option><option value="wed">Wednesday</option><option value="thu">Thursday</option><option value="fri">Friday</option><option value="sat">Saturday</option><option value="sun">Sunday</option></select>
+</div>
+<div class="ac-field">
+  <label class="ac-label" for="s-weekly_time">Weekly plan time</label>
+  <input class="input w-full" type="time" id="s-weekly_time" name="weekly_time" value="">
+</div>
+</div></details>
+</div>
+<div class="ac-form-actions save-bar"><button class="btn btn-primary" type="button" id="btn-save-settings">Save settings</button></div>
+</div>
+</div>
+
+</div>
+</main>
+
+<template data-ui-template="setup_step"><li class="flex flex-wrap gap-2 items-center justify-between"><span><span class="ac-glyph" aria-hidden="true" data-ui-field="glyph"></span> <span data-ui-field="text"></span></span><a class="btn btn-sm" data-ui-field="action" data-ui-href="href"></a></li></template>
+<template data-ui-template="body_stat"><div class="stat"><div class="stat-title" data-ui-field="label"></div><div class="stat-value" data-ui-field="value"></div><div class="stat-desc" data-ui-field="note"></div></div></template>
+<template data-ui-template="day_actions"><div class="card-actions"><button class="btn btn-primary" type="button" data-action="use">Use the coach's change (sends to watch)</button><button class="btn" type="button" data-action="keep" data-ui-field="keep"></button></div></template>
+<template data-ui-template="next_step"><div class="alert alert-soft alert-info ac-notice" role="status"><span class="ac-glyph" aria-hidden="true">→</span><div class="ac-notice-body"><strong>Next step:</strong> <span data-ui-field="text"></span></div><a class="btn btn-sm btn-primary" data-ui-field="action" data-ui-href="href"></a></div></template>
+<template data-ui-template="line"><li class="ac-muted" data-ui-field="text"></li></template>
+<template data-ui-template="lines"><ul class="grid gap-2"></ul></template>
+<template data-ui-template="warning"><div class="alert alert-soft alert-warning ac-notice" role="status"><span class="ac-glyph" aria-hidden="true">!</span><div class="ac-notice-body" data-ui-field="text"></div></div></template>
+<template data-ui-template="proposal"><article class="card ac-card" data-component="object_card">
+  <div class="card-body">
+    <header class="ac-card-head">
+      <div class="ac-card-name"><h3 class="card-title" data-ui-field="title"></h3><p class="ac-muted" data-ui-field="created"></p></div>
+      <div class="ac-badges" data-slot="badges"></div>
+    </header>
+    <p data-ui-if="summary" data-ui-field="summary"></p>
+    <p class="ac-muted" data-ui-if="rationale" data-ui-field="rationale"></p>
+    <div class="grid gap-2" data-slot="notes"></div>
+    <div data-slot="workouts"></div>
+    <div data-slot="revise"></div>
+    <div class="card-actions" data-slot="actions"><button class="btn btn-primary" type="button" data-action="approve" data-ui-field="approve"></button><button class="btn" type="button" data-action="reject">Decline</button></div>
+  </div>
+</article></template>
+<template data-ui-template="error_notice"><div class="alert alert-soft alert-error ac-notice error-notice" role="alert"><span class="ac-glyph" aria-hidden="true">✕</span><div class="ac-notice-body" data-ui-field="text"></div><div class="error-notice-actions"><button class="btn btn-sm" type="button" data-action="retry" hidden></button><button class="btn btn-sm" type="button" data-action="dismiss">Dismiss</button></div></div></template>
+<template data-ui-template="ai_hint"><p class="ac-hint" data-needs="ai" hidden>Connect the coach's AI first → <a class="link" href="#settings/s-connections">Settings</a></p></template>
+<template data-ui-template="plan_list"><div class="grid gap-4"></div></template>
+<template data-ui-template="text_field"><div class="ac-field"><label class="ac-label" data-ui-field="label"></label><textarea class="textarea w-full" rows="2"></textarea></div></template>
+<template data-ui-template="day_rows"><ul class="day-rows"></ul></template>
+<template data-ui-template="day_row"><li class="day-row"><div class="day-row-head"><p class="day-row-title" data-ui-field="title"></p><span data-slot="end"></span></div><p class="ac-muted" data-ui-if="steps" data-ui-field="steps"></p><p class="ac-muted" data-ui-if="notes" data-ui-field="notes"></p></li></template>
+<template data-ui-template="keep_toggle"><label class="keep-toggle"><input class="checkbox" type="checkbox" checked><span>Keep</span></label></template>
+<template data-ui-template="decline_reason"><input class="input w-full mt-2" type="text" placeholder="Why not? (optional)" aria-label="Why not? (optional)" hidden></template>
+<template data-ui-template="double_booked"><div class="alert alert-soft alert-warning ac-notice" role="status"><span class="ac-glyph" aria-hidden="true">!</span><div class="ac-notice-body"><p data-ui-field="text"></p><form method="dialog" class="flex flex-wrap gap-2 mt-2" data-slot="choice"><button class="btn btn-sm" data-ui-field="remove"></button><button class="btn btn-sm" type="button" data-action="keep-both">Keep both</button></form></div></div></template>
+<template data-ui-template="watch_error"><div class="alert alert-soft alert-error ac-notice" role="alert"><span class="ac-glyph" aria-hidden="true">✕</span><div class="ac-notice-body" data-ui-field="text"></div><button class="btn btn-sm" type="button" data-action="retry">Try again</button></div></template>
+<template data-ui-template="asks_heading"><h4 class="ac-label asks-heading mt-4">Your coach asks</h4></template>
+<template data-ui-template="change"><li><span class="ac-glyph" aria-hidden="true" data-ui-field="glyph"></span> <span data-ui-field="text"></span><p class="ac-muted" data-ui-if="detail" data-ui-field="detail"></p></li></template>
+<template data-ui-template="leave_actions"><form method="dialog" class="modal-action"><button class="btn" value="discard">Discard</button><button class="btn btn-primary" value="save">Save</button></form></template>
+<template data-ui-template="preview_actions"><form method="dialog" class="modal-action"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-ui-field="confirm"></button></form></template>
+<template data-ui-template="delete"><button class="btn btn-sm btn-ghost" type="button">Delete</button></template>
+<template data-ui-template="badge_ok"><span class="badge badge-soft badge-success"><span class="ac-glyph" aria-hidden="true">✓</span><span data-ui-field="word"></span></span></template>
+<template data-ui-template="badge_info"><span class="badge badge-soft badge-info"><span class="ac-glyph" aria-hidden="true">i</span><span data-ui-field="word"></span></span></template>
+<template data-ui-template="badge_warn"><span class="badge badge-soft badge-warning"><span class="ac-glyph" aria-hidden="true">!</span><span data-ui-field="word"></span></span></template>
+<template data-ui-template="badge_danger"><span class="badge badge-soft badge-error"><span class="ac-glyph" aria-hidden="true">✕</span><span data-ui-field="word"></span></span></template>
+</body>
+</html>

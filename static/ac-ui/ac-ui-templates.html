@@ -1,0 +1,149 @@
+<!-- ac-ui 1.0.0 sha256:149a1876a4f1b0097437b9e951249923ebd0039db72dd3d79d07863a12840c96 (vendored copy: update it with the ac-ui skill, do not edit) -->
+<template data-ui-template="ac_button"><button class="btn" type="button" data-ui-field="label">Save order</button></template>
+<template data-ui-template="ac_phrase"><span data-ui-field="value">Acme Ltd</span></template>
+<template data-ui-template="ac_link"><a class="link" href="/orders/1042" data-ui-field="text" data-ui-href="href">Order 1042</a></template>
+<template data-ui-template="ac_button_group"><div class="join ac-join" data-scroll role="radiogroup" aria-label="View" data-ui-attr="aria-label:label"><input class="btn join-item" type="radio" name="view" value="list" aria-label="List" data-ui-attr="name:name"><input class="btn join-item" type="radio" name="view" value="cards" aria-label="Cards" data-ui-attr="name:name"></div></template>
+<template data-ui-template="ac_confirm"><form class="ac-post" method="post" action="/requests/7/approve"><button class="btn btn-primary" type="submit" data-ui-confirm="Approve this request?" data-ui-field="label">Approve</button></form></template>
+<template data-ui-template="ac_chart"><figure class="ac-chart" data-ui-chart="line" data-ui-other="Other">
+  <figcaption><span class="ac-chart-title" data-ui-field="title">Visits per month</span><span class="ac-chart-sub" data-ui-field="sub">Web and app</span></figcaption>
+  <details class="ac-chart-data" data-ui-slot="content"><summary>Show the numbers</summary></details>
+</figure></template>
+<template data-ui-template="ac_spark"><span class="ac-spark" data-ui-spark="3,5,4,8,7" role="img" aria-label="Orders per day, last 5 days" data-ui-attr="aria-label:label"></span></template>
+<template data-ui-template="ac_key_value"><dl class="ac-kv"><div><dt>Customer</dt><dd>Acme Ltd</dd></div><div><dt>Due</dt><dd>12 Mar 2026</dd></div></dl></template>
+<template data-ui-template="ac_stats"><div class="stats ac-stats" data-ui-slot="content"></div></template>
+<template data-ui-template="ac_stat"><div class="stat"><div class="stat-title" data-ui-field="label">Open orders</div><div class="stat-value">1,240</div></div></template>
+<template data-ui-template="ac_amount"><span class="ac-amount ac-negative">−1,240.50<span class="ac-currency" data-ui-field="currency">EUR</span></span></template>
+<template data-ui-template="ac_delta"><span class="ac-delta ac-delta-good"><span aria-hidden="true">▲</span><span class="sr-only">Up </span>+2.4</span></template>
+<template data-ui-template="ac_pagination"><nav class="ac-pagination" aria-label="Pages"><div class="join"><a class="join-item btn btn-sm" href="?page=2">Previous</a><a class="join-item btn btn-sm ac-page-num" href="?page=1">1</a><a class="join-item btn btn-sm ac-page-num" href="?page=2">2</a><a class="join-item btn btn-sm btn-active" href="?page=3" aria-current="page">3</a><a class="join-item btn btn-sm ac-page-num" href="?page=4">4</a><span class="join-item ac-page-gap" aria-hidden="true">&hellip;</span><a class="join-item btn btn-sm ac-page-num" href="?page=9">9</a><a class="join-item btn btn-sm" href="?page=4">Next</a></div></nav></template>
+<template data-ui-template="ac_truncate"><span class="ac-truncate ac-lines-1" data-truncate title="A very long customer name that does not fit on a phone" tabindex="0" data-ui-field="text" data-ui-attr="title:text">A very long customer name that does not fit on a phone</span></template>
+<template data-ui-template="ac_secret_codes"><div class="ac-secret-codes"><ol class="ac-codes" id="recovery-codes" aria-label="Recovery codes"><li><code>4F7K-2Q9D</code></li><li><code>8M3T-6W1X</code></li></ol><div class="ac-actions"><button class="btn btn-sm" type="button" data-ui-copy="#recovery-codes">Copy the codes</button></div><p class="ac-hint">Keep them where you keep your passwords. Each code works once.</p></div></template>
+<template data-ui-template="ac_qr_figure"><figure class="ac-qr"><div class="ac-qr-image" role="img" aria-label="QR code"><svg viewBox="0 0 1 1"></svg></div><figcaption><p>Scan this code with your authenticator app.</p><details><summary>Cannot scan it? Type this key instead.</summary><p class="ac-qr-key"><code>JBSW Y3DP EHPK 3PXP</code></p></details></figcaption></figure></template>
+<template data-ui-template="ac_text"><p class="ac-text" data-ui-field="value">First line
+Second line, kept as written.</p></template>
+<template data-ui-template="ac_deck"><div class="ac-deck" data-ui-deck="orders" aria-label="Orders to check" data-ui-attr="aria-label:label">
+  <div class="ac-deck-bar">
+    
+    <button class="btn btn-ghost btn-sm" type="button" data-ui-deck-jump><span data-ui-deck-count aria-live="polite"></span></button>
+  </div>
+  <progress class="progress ac-deck-progress" data-ui-deck-progress value="0" max="1"></progress>
+  <ol class="ac-deck-items" data-ui-slot="content"></ol>
+  <div class="ac-empty" data-ui-deck-empty hidden><p class="ac-empty-title">Nothing left in this filter.</p></div>
+  <div class="ac-empty ac-deck-end" data-ui-deck-end hidden><p class="ac-empty-title">All done</p><p class="ac-deck-tally" data-ui-deck-tally aria-live="polite"></p></div>
+  <div class="ac-deck-nav">
+    <button class="btn" type="button" data-ui-deck-prev>Previous</button>
+    <div class="ac-deck-actions" data-ui-deck-actions></div>
+    <template data-ui-deck-default-actions></template>
+    <button class="btn" type="button" data-ui-deck-next>Next</button>
+  </div>
+  <p class="ac-keys">Keys: <kbd class="kbd kbd-sm">&larr;</kbd> <kbd class="kbd kbd-sm">&rarr;</kbd> or <kbd class="kbd kbd-sm">j</kbd> <kbd class="kbd kbd-sm">k</kbd> to move.</p>
+</div></template>
+<template data-ui-template="ac_deck_item"><li class="ac-deck-item" data-ui-deck-item data-key="o1001" data-title="Acme Ltd" data-ui-attr="data-key:key,data-title:title" data-ui-slot="content">
+  <div class="ac-deck-head"><div><h3 class="ac-deck-title" data-ui-field="title">Acme Ltd</h3><p class="ac-muted" data-ui-field="subtitle">2 Mar 2026</p></div></div>
+  
+
+</li></template>
+<template data-ui-template="ac_toasts"></template>
+<template data-ui-template="ac_notice"><div class="alert alert-soft alert-info ac-notice" role="status"><span class="ac-glyph" aria-hidden="true">i</span><div class="ac-notice-body" data-ui-slot="content"><strong data-ui-field="title">Read-only.</strong> </div></div></template>
+<template data-ui-template="ac_empty_state"><div class="ac-empty" data-component="empty_state"><p class="ac-empty-title" data-ui-field="title">No orders yet</p><p class="ac-muted" data-ui-field="text">New orders show here.</p><a class="btn" href="/orders/new" data-ui-field="action_label" data-ui-href="action_href">Add an order</a></div></template>
+<template data-ui-template="ac_badge"><span class="badge badge-ghost"><span data-ui-field="word">Paid</span></span></template>
+<template data-ui-template="ac_steps"><ol class="steps steps-vertical sm:steps-horizontal ac-steps" aria-label="Progress"><li class="step step-primary">Requested<span class="sr-only"> (done)</span></li><li class="step step-primary">Approved<span class="sr-only"> (done)</span></li><li class="step step-primary" aria-current="step">Packed</li><li class="step">Shipped</li></ol></template>
+<template data-ui-template="ac_timeline"><ol class="ac-timeline"><li><time>2 Mar, 09:12</time><p>Order placed</p></li><li><time>3 Mar, 14:40</time><p>Paid</p></li></ol></template>
+<template data-ui-template="ac_meter"><div class="ac-meter"><div class="ac-meter-head"><span>Storage used</span><span class="ac-muted">62 of 100</span></div><progress class="progress" value="62" max="100" aria-label="Storage used: 62 of 100"></progress></div></template>
+<template data-ui-template="ac_health_list"><ul class="ac-health"><li><span class="badge badge-soft badge-success"><span class="ac-glyph" aria-hidden="true">✓</span><span>Running</span></span><div class="ac-health-main"><p class="ac-health-name">Nightly export</p><p class="ac-muted">Last run at 02:00.</p></div><span class="ac-health-when ac-muted">02:00</span></li></ul></template>
+<template data-ui-template="ac_tooltip"><span class="ac-tooltip" tabindex="0" data-tip="Prices include VAT." data-ui-slot="content"><span class="sr-only"> (Prices include VAT.)</span></span></template>
+<template data-ui-template="ac_log"><div class="ac-log"><div class="ac-log-bar"><span class="ac-log-title">Log</span><span class="ac-log-tools"><button class="btn btn-ghost btn-sm" type="button" data-ui-log-follow="export-log" aria-pressed="true">Follow</button><button class="btn btn-ghost btn-sm" type="button" data-ui-log-wrap="export-log" aria-pressed="false">Wrap</button><button class="btn btn-ghost btn-sm" type="button" data-ui-copy="#export-log">Copy</button></span></div><div class="ac-log-body" id="export-log" data-ui-log data-scroll role="log" tabindex="0"><div class="ac-log-line ac-log-info"><span class="ac-log-time">09:12:01</span> Export started</div></div></div></template>
+<template data-ui-template="ac_count"><span class="badge badge-sm badge-neutral ac-count-badge">3<span class="sr-only"> new</span></span></template>
+<template data-ui-template="ac_transcript"><ol class="ac-transcript" aria-label="Conversation"><li class="ac-msg"><p class="ac-msg-meta"><strong>Sam Lee</strong> <time>09:12</time></p><div class="ac-msg-body">Can it come on Friday?</div></li><li class="ac-msg"><p class="ac-msg-meta"><strong>Acme support</strong> <time>09:20</time></p><div class="ac-msg-body">Yes, Friday works.</div></li></ol></template>
+<template data-ui-template="ac_field"><div class="ac-field" data-invalid>
+  <label class="ac-label" for="f-amount">Amount <span class="ac-optional">(optional)</span></label>
+  <input class="input w-full" type="text" id="f-amount" name="amount" value="" aria-invalid="true" aria-describedby="f-amount-hint f-amount-error">
+  <p class="ac-hint" id="f-amount-hint" data-ui-field="hint">In euros.</p>
+  <p class="ac-error" id="f-amount-error" data-ui-field="error">Enter a number, like 40.00.</p>
+</div></template>
+<template data-ui-template="ac_otp_input"><div class="ac-field">
+  <label class="ac-label" for="f-code" data-ui-field="label">6-digit code</label>
+  <input class="input w-full ac-otp" type="text" id="f-code" name="code" value="" required aria-describedby="f-code-hint" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*">
+  <p class="ac-hint" id="f-code-hint">6 digits.</p>
+  
+</div></template>
+<template data-ui-template="ac_filter_bar"><form class="ac-filter-bar" role="search" method="get" aria-label="Filter">
+  <details class="ac-fold" data-ui-fold><summary class="btn btn-sm">Filter<span class="ac-fold-current" data-ui-fold-current></span></summary>
+    <div class="ac-filter-fields" data-ui-slot="content"><div class="ac-filter-actions"><button class="btn btn-primary" type="submit">Apply</button></div></div>
+  </details>
+</form></template>
+<template data-ui-template="ac_sign_in"><div class="ac-auth">
+  <div class="card ac-auth-card"><div class="card-body">
+    
+    <h1 class="ac-auth-title" data-ui-field="title">Sign in to Acme</h1>
+    
+    
+    
+    <form class="ac-form" method="post" data-ui-slot="content"><button class="btn btn-primary btn-block" type="submit">Sign in</button></form>
+    
+  </div></div>
+</div></template>
+<template data-ui-template="ac_upload"><div class="ac-field ac-upload" data-ui-dropzone><label class="ac-label" for="f-photo-of-the-delivery-slip">Photo of the delivery slip</label><input class="file-input w-full" type="file" id="f-photo-of-the-delivery-slip" name="file" accept="image/*,application/pdf" capture="environment" aria-describedby="f-photo-of-the-delivery-slip-hint"><button class="btn ac-camera-button" type="button" data-ui-camera="f-photo-of-the-delivery-slip" hidden>Take a picture</button><p class="ac-hint" id="f-photo-of-the-delivery-slip-hint" data-ui-field="hint">A photo or a PDF, up to 10 MB.</p><ul class="ac-thumbs" data-ui-dropzone-preview></ul></div></template>
+<template data-ui-template="ac_filter_chips"><div class="ac-chips" role="group" aria-label="Status" data-ui-attr="aria-label:label"><input class="btn btn-sm" type="checkbox" name="status" value="Waiting" aria-label="Waiting" data-ui-attr="name:name"><input class="btn btn-sm" type="checkbox" name="status" value="Paid" aria-label="Paid" data-ui-attr="name:name"><input class="btn btn-sm" type="checkbox" name="status" value="Failed" aria-label="Failed" data-ui-attr="name:name"></div></template>
+<template data-ui-template="ac_range"><fieldset class="ac-field ac-range"><legend class="ac-label" data-ui-field="label">Amount</legend><div class="ac-range-inputs"><label class="ac-range-part" for="f-amount-min"><span class="ac-muted">From</span><span class="input ac-range-box"><input type="number" id="f-amount-min" name="amount_min" value="" inputmode="decimal"><span class="ac-muted ac-range-unit" data-ui-field="unit">EUR</span></span></label><label class="ac-range-part" for="f-amount-max"><span class="ac-muted">To</span><span class="input ac-range-box"><input type="number" id="f-amount-max" name="amount_max" value="" inputmode="decimal"><span class="ac-muted ac-range-unit" data-ui-field="unit">EUR</span></span></label></div></fieldset></template>
+<template data-ui-template="ac_inline_edit"><form class="ac-inline-edit" method="post" action="/settings/delivery" hx-post="/settings/delivery" hx-trigger="change, submit" hx-sync="this:drop" hx-target="this" hx-swap="outerHTML"><label class="ac-label" for="f-delivery_day" data-ui-field="label">Delivery day</label><div class="ac-inline-row"><input class="input" type="text" id="f-delivery_day" name="delivery_day" value="Friday" data-ui-attr="value:value"><button class="btn btn-sm" type="submit">Save</button></div></form></template>
+<template data-ui-template="ac_form"><form class="ac-form" method="post" data-ui-slot="content"><div class="ac-form-actions"><button class="btn btn-primary" type="submit" data-ui-field="submit">Enrol</button></div></form></template>
+<template data-ui-template="ac_app_shell"><a class="ac-skip" href="#main">Skip to content</a>
+<header class="ac-top">
+  <div class="ac-top-inner">
+    <a class="ac-brand" href="/" data-ui-field="brand">Acme</a>
+    
+    <div class="ac-top-end">
+      
+      
+      
+      <button type="button" class="btn btn-ghost btn-sm" data-ui-theme-toggle>Theme: <span data-ui-theme-label>Auto</span></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="ac-main" tabindex="-1" data-ui-slot="content"></main></template>
+<template data-ui-template="ac_page_head"><header class="ac-page-head">
+  <div class="ac-page-head-text"><h1 data-ui-field="title">3 orders need a decision</h1><p class="ac-lead" data-ui-field="lead">Oldest first.</p></div>
+  <div class="ac-actions" data-ui-slot="content"></div>
+</header></template>
+<template data-ui-template="ac_section"><section class="ac-section" data-ui-slot="content">
+  
+  
+</section></template>
+<template data-ui-template="ac_band"><section class="ac-band" id="why" data-ui-attr="id:id"><div class="ac-container" data-ui-slot="content"></div></section></template>
+<template data-ui-template="ac_container"><div class="ac-container" data-ui-slot="content"></div></template>
+<template data-ui-template="ac_tabs"><nav class="tabs tabs-border ac-tabs" aria-label="Order views" data-scroll data-ui-attr="aria-label:label" data-ui-slot="content"></nav></template>
+<template data-ui-template="ac_tab"><a class="tab" href="?view=open" data-ui-field="label" data-ui-href="href">Open</a></template>
+<template data-ui-template="ac_tab_panel"><input type="radio" name="order-tabs" class="tab" aria-label="Details" data-ui-attr="aria-label:label,name:name"><div class="tab-content ac-tab-panel" data-ui-slot="content"></div></template>
+<template data-ui-template="ac_dialog"><dialog id="delivery-dialog" class="modal modal-bottom sm:modal-middle" aria-labelledby="delivery-dialog-title">
+  <div class="modal-box" data-ui-slot="content">
+    <div class="ac-dialog-head"><h2 id="delivery-dialog-title" data-ui-field="title">Change the delivery day</h2><form method="dialog"><button class="btn btn-ghost btn-sm" aria-label="Close">&times;</button></form></div>
+    
+  </div>
+  <form method="dialog" class="modal-backdrop"><button tabindex="-1">Close</button></form>
+</dialog></template>
+<template data-ui-template="ac_walker"><nav class="join ac-walker" data-ui-walker aria-label="Items that need attention" hidden><button class="btn btn-sm join-item" type="button" data-ui-walker-step="-1">Previous</button><span class="join-item ac-walker-position" data-ui-walker-position aria-live="polite"></span><button class="btn btn-sm join-item" type="button" data-ui-walker-step="1">Next</button></nav></template>
+<template data-ui-template="ac_offline_banner"><div class="alert alert-soft alert-warning ac-notice ac-offline" role="status" data-ui-offline hidden><span class="ac-glyph" aria-hidden="true">!</span><div class="ac-notice-body">You are offline. What you see may be out of date.</div></div></template>
+<template data-ui-template="ac_master_detail"><div class="ac-master-detail"><nav class="ac-md-list" aria-label="Settings" data-ui-attr="aria-label:label"><ul class="menu w-full"><li><a href="?s=delivery"><span>Delivery</span></a></li><li><a href="?s=invoices"><span>Invoices</span></a></li></ul></nav><div class="ac-md-detail" data-ui-slot="content"></div></div></template>
+<template data-ui-template="ac_poll"><div class="ac-poll" id="live-orders" hx-get="/orders/live" hx-trigger="every 10s" hx-swap="morph:innerHTML" hx-sync="this:drop" data-ui-attr="id:id" data-ui-slot="content"></div></template>
+<template data-ui-template="ac_group"><details class="ac-group" id="group-office" data-ui-attr="id:id"><summary class="ac-group-head"><span class="ac-group-title" data-ui-field="title">Office supplies</span></summary><div class="ac-group-body" data-ui-slot="content"></div></details></template>
+<template data-ui-template="ac_object_card"><article class="card ac-card" data-component="object_card">
+  <div class="card-body" data-ui-slot="content">
+    <header class="ac-card-head">
+      <div class="ac-card-name"><h3 class="card-title" data-ui-field="title">Order 1042</h3><p class="ac-muted" data-ui-field="subtitle">Acme Ltd</p></div>
+      
+    </header>
+    
+    <p class="ac-next"><span class="ac-next-label">Next:</span> <span data-ui-field="next">Confirm the delivery day</span></p>
+    
+  </div>
+</article></template>
+<template data-ui-template="ac_card_actions"><div class="card-actions" data-ui-slot="content"></div></template>
+<template data-ui-template="ac_board_group"><section class="ac-board-group" aria-label="Building" data-ui-attr="aria-label:title"><h3 class="ac-board-group-title" data-ui-field="title">Building</h3><div class="ac-board-group-cols" data-ui-slot="content"></div></section></template>
+<template data-ui-template="ac_board"><div class="ac-board" role="region" aria-label="Orders by stage" tabindex="0" data-scroll data-ui-attr="aria-label:label" data-ui-slot="content"></div></template>
+<template data-ui-template="ac_board_column"><section class="ac-board-col" aria-labelledby="col-packed"><h3 class="ac-board-title" id="col-packed">Packed</h3><div class="ac-board-cards" data-ui-slot="content"></div></section></template>
+<template data-ui-template="ac_doc_viewer"><figure class="ac-doc"><figcaption><span class="ac-doc-title" data-ui-field="title">Delivery slip</span><a class="btn btn-sm btn-ghost" href="slip.png" target="_blank" rel="noopener noreferrer">Open alone</a></figcaption><img class="ac-doc-image" src="slip.png" alt="Delivery slip" loading="lazy" data-ui-attr="alt:title"></figure></template>
+<template data-ui-template="ac_doc_pages"><ol class="ac-doc-page-list"><li><a href="page-1.png" target="_blank" rel="noopener noreferrer"><img class="ac-doc-image" src="page-1.png" alt="Page 1" loading="lazy"></a></li><li><a href="page-2.png" target="_blank" rel="noopener noreferrer"><img class="ac-doc-image" src="page-2.png" alt="Page 2" loading="lazy"></a></li></ol></template>
+<template data-ui-template="ac_diagram"><figure class="ac-diagram"><figcaption><span class="ac-chart-title" data-ui-field="title">Order lifecycle</span></figcaption><div class="ac-diagram-body" data-scroll role="region" tabindex="0" aria-label="Order lifecycle" data-ui-attr="aria-label:title"><div class="ac-diagram-drawing" data-ui-diagram="mermaid" data-ui-source=""></div></div><details class="ac-diagram-text"><summary>The diagram as text</summary><pre class="ac-diagram-source"></pre></details></figure></template>
+<template data-ui-template="ac_table"><div class="ac-table ac-table-stack" data-component="table"><div class="ac-table-scroll" data-scroll role="region" tabindex="0" aria-label="Table"><table class="table"><thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Total</th></tr></thead><tbody data-ui-slot="content"></tbody></table></div></div></template>
+<template data-ui-template="ac_cell"><td data-label="Total" data-ui-attr="data-label:label" data-ui-slot="content"></td></template>
+<template data-ui-template="ac_row_detail"><tr class="ac-row-detail"><td colspan="3" data-ui-slot="content"></td></tr></template>

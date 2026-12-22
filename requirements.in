@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+anthropic
+httpx
+pypdf
+apscheduler
+python-multipart
+pytest
+pillow
+google-auth
+requests

@@ -1,0 +1,48 @@
+/* Toasts sit under the header on a phone, where they cover no action button. */
+@media (max-width: 40rem) {
+  .ac-toasts { top: 3.25rem; bottom: auto; inset-inline: .5rem; width: auto; max-width: none; }
+}
+.ac-toasts .alert { cursor: pointer; }
+
+.day-rows { display: grid; }
+.day-row { padding-block: .625rem; border-bottom: 1px solid var(--ui-line); }
+.day-row:last-child { border-bottom: 0; }
+.day-row-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.day-row-title { font-weight: 600; min-width: 0; }
+.day-row.is-rest .day-row-title { font-weight: 400; color: var(--ui-ink-muted); }
+
+.keep-toggle { display: inline-flex; align-items: center; gap: .5rem; flex-shrink: 0; cursor: pointer;
+  min-height: var(--ui-touch); min-width: var(--ui-touch); padding-inline: .25rem; }
+
+/* The browser jumps to the panel a #tab address names; the margin is more than its offset, so that jump stays at the top. */
+.ac-tab-panel { scroll-margin-top: 12rem; }
+/* A link to a section of Settings lands it under the sticky header. */
+#settings section[id] { scroll-margin-top: 4rem; }
+
+/* Fixed, not sticky: the tab strip scrolls sideways, which stops sticky children from sticking. */
+.save-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 10; margin: 0; background: var(--ui-canvas);
+  border-top: 1px solid var(--ui-line); padding: .75rem max(1rem, calc((100vw - var(--ui-content)) / 2 + 1rem)); }
+#settings-fields { padding-bottom: 5rem; }
+
+/* A failure notice: the text keeps a readable width and the buttons drop under it when they do not fit beside it. */
+.error-notice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.error-notice .ac-notice-body { flex: 1 1 12rem; min-width: 0; }
+.error-notice-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-inline-start: auto; }
+.asks-heading { margin-bottom: .5rem; }
+.day-row-head [data-slot="end"] { flex-shrink: 0; white-space: nowrap; }
+/* A disabled primary button keeps a label that can be read. */
+.btn:disabled, .btn[disabled] { color: var(--ui-ink-muted); }
+.btn-primary:disabled, .btn-primary[disabled] { background: var(--ui-line); border-color: var(--ui-line); }
+
+@media (pointer: coarse) {
+  .btn-sm { min-height: var(--ui-touch); }
+  .ac-dialog-head .btn { min-width: var(--ui-touch); }
+  /* Links on their own line get a full-height row. */
+  .card-actions a.link, #watch-files a.link { display: inline-flex; align-items: center; min-height: var(--ui-touch); }
+  /* Links inside a line of text (hints, the brand in the header) are tall enough to tap; the negative margin keeps
+     the line, and the header, as tall as before. */
+  .ac-hint a, .ac-brand { display: inline-flex; align-items: center; min-height: var(--ui-touch);
+    margin-block: calc((var(--ui-touch) - 1lh) / -2); vertical-align: middle; }
+  /* The skip link floats over the page when focused, so it only needs the height. */
+  .ac-skip { display: inline-flex; align-items: center; min-height: var(--ui-touch); }
+}

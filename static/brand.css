@@ -1,0 +1,4 @@
+:root {
+  --ui-accent: light-dark(#0f766e, #2dd4bf);
+  --ui-on-accent: light-dark(#ffffff, #042f2a);
+}
