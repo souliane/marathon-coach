@@ -572,7 +572,8 @@ def _noted(line: str, old: dict, new: dict) -> str:
 
 
 def _differences(old: dict, new: dict) -> str:
-    found = [old.get("est_km") != new.get("est_km") and f"distance {old.get('est_km') or '–'} → {new.get('est_km') or '–'} km",
+    found = [(old.get("start") or "") != (new.get("start") or "") and f"time {old.get('start') or '–'} → {new.get('start') or '–'}",
+             old.get("est_km") != new.get("est_km") and f"distance {old.get('est_km') or '–'} → {new.get('est_km') or '–'} km",
              old.get("blocks") != new.get("blocks") and "steps", (old.get("notes") or "") != (new.get("notes") or "") and "notes"]
     return ", ".join(filter(None, found))
 
