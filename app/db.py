@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS watch_backups (
 
 _lock = threading.RLock()
 _conn = None
+revision = 0  # goes up with every write that changed something; open pages hear of it (live.py)
 
 
 def now_iso(timespec="seconds"):
@@ -63,16 +64,21 @@ def reset_for_tests(path):
 
 
 def q(sql, args=()):
+    global revision
     with _lock:
         cur = conn().execute(sql, args)
         conn().commit()
+        revision += cur.rowcount > 0
         return cur
 
 
 @contextmanager
 def transaction():
-    with _lock, conn() as c:
-        yield c
+    global revision
+    with _lock:
+        with conn() as c:
+            yield c
+        revision += 1
 
 
 def rows(sql, args=()):
