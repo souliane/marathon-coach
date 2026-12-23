@@ -13,5 +13,7 @@
 - Nothing is written to a watch or a calendar without the preview and the athlete's OK.
 - Every page works at a width of 390 pixels, in light and in dark. The styles come from `static/ac-ui/`: never edit those copies.
 - A changed file in `static/` needs a new number in `static/sw.js` (`coach-shell-v…`).
+- Commit messages and the title of a pull request follow [Conventional Commits](https://www.conventionalcommits.org): `fix: …`, `feat: …`,
+  `docs: …`, `test: …`, `ci: …`. The pull request checks them; `prek install --allow-missing-config` checks them when you commit.
 - Packages: change the `.in` file, then write the `.txt` with the command at its top.
 - When something changes for the athlete, `docs/using.md` says so; the code's layout is in `docs/development.md`.

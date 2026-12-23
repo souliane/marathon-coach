@@ -36,6 +36,17 @@ python -m pytest --inline-snapshot=fix          # accepts the changed ones
 `tests/test_services.py` has every request to every service. The packages are pinned in `requirements.txt` for the app and in
 `requirements-dev.txt` for the tests, both written by `uv pip compile` from the `.in` files beside them.
 
+## Commit messages
+
+They follow [Conventional Commits](https://www.conventionalcommits.org), such as `fix: keep the chosen run`, and so does the title of a
+pull request, since a squash can make it the commit. Write a revert as `revert: …`. The pull request checks its title and all its
+commits but merges (`.pre-commit-config.yaml` and `.github/workflows/ci.yml`). To check each message as you commit, once per clone:
+
+```
+uv tool install prek
+prek install --allow-missing-config             # one hook for all worktrees, also those on a branch without the configuration
+```
+
 ## Code layout
 
 - `app/main.py`: the FastAPI app, its endpoints, sign-in and the schedule.
